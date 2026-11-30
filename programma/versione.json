@@ -1,4 +1,4 @@
 {
-  "versione": "1.5.0",
-  "note": "Passando sopra 'Da incassare' si vedono gli incassi divisi per mese."
+  "versione": "1.6.0",
+  "note": "Nuova sezione Pagamenti: lavori completati divisi per mese, spunte per esportare in PDF o Excel. Clienti: totali solo sui tuoi lavori."
 }
