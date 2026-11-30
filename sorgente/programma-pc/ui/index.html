@@ -844,8 +844,8 @@ function pdfBuild(pages){ // pages = stream di contenuto; restituisce il PDF com
   return s+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months (fasce per mese di pagamento)
   const M=40,W=515,cols=opt.cli
-    ?[{t:"Cliente",w:100,k:"cli"},{t:"Lavoro",w:150},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Pagamento",w:62},{t:"Importo",w:74,r:1}]
-    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Pagamento",w:72},{t:"Importo",w:103,r:1}];
+    ?[{t:"Cliente",w:100,k:"cli"},{t:"Lavoro",w:150},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Scadenza",w:62},{t:"Importo",w:74,r:1}]
+    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Scadenza",w:72},{t:"Importo",w:103,r:1}];
   const pages=[];let c="",y=0;
   const T=(x,yy,s,sz,b,col)=>{c+=`BT ${col?col+" rg ":""}/${b?"F2":"F1"} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(s)}) Tj ET\n`+(col?"0 g\n":"")};
   const TR=(xr,yy,s,sz,b,col)=>T(xr-pdfW(s,sz,b),yy,s,sz,b,col);
@@ -876,7 +876,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
       else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz));
       else if(k.t==="N° preventivo")T(x,y,j.numPreventivo||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
-      else if(k.t==="Pagamento"){const pg=pagStato(j)===2;T(x,y,j.dataPagamento?fmtD(j.dataPagamento):(pg?"pagato":"-"),fz,0,!j.dataPagamento&&!pg?"0.6 0.62 0.65":"")}
+      else if(k.t==="Scadenza"){const sc=scadOf(j);T(x,y,sc?fmtD(sc):"-",fz,0,sc?"":"0.6 0.62 0.65")}
       else TR(x+k.w-12,y,j.importo!==""&&j.importo!=null?eur(j.importo):"-",fz,1);
       x+=k.w}
     y-=h-6;L(M,y,M+W,y);y-=14;tot+=+j.importo||0;inc+=Math.min(+j.incassato||0,+j.importo||0)}
@@ -946,8 +946,8 @@ $("#payPdf").onclick=async()=>{const list=paySelected();if(!list.length)return;c
 $("#payCsv").onclick=async()=>{const list=paySelected();if(!list.length)return;const nm=payExportInfo(list).name+".csv";
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const num=v=>v===""||v==null?"":String(v).replace(".",",");
-  const rows=[["Mese pagamento","Lavoro","Cliente","N° preventivo","Data consegna","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
-    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
+  const rows=[["Mese pagamento","Lavoro","Cliente","N° preventivo","Data consegna","Scadenza pagamento","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
+    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",scadOf(j)?fmtD(scadOf(j)):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
   const str="﻿"+rows.join("\r\n")+"\r\n";
   try{if(window.desktop&&desktop.pick){const p=await desktop.pick("csv",nm);if(!p)return;await desktop.write(p,str);if(desktop.open&&confirm("File salvato in:\n"+p+"\n\nAprirlo in Excel adesso?"))desktop.open(p);return}
     const blob=new Blob([str],{type:"text/csv;charset=utf-8"});const file=new File([blob],nm,{type:"text/csv"});

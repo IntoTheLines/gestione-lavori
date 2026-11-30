@@ -1,4 +1,4 @@
 {
-  "versione": "1.7.0",
-  "note": "Nuova vista Calendario in I miei lavori: i lavori come barre sul mese, dal giorno di inserimento alla consegna."
+  "versione": "1.7.1",
+  "note": "PDF dei pagamenti: colonna Scadenza con la data di scadenza del pagamento."
 }
