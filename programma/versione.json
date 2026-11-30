@@ -1,4 +1,4 @@
 {
-  "versione": "1.5.1",
-  "note": "Clienti: lavori e 'da incassare' mostrano solo i tuoi lavori; i nomi dei clienti restano condivisi."
+  "versione": "1.6.0",
+  "note": "Nuova sezione Pagamenti: lavori completati divisi per mese, spunte per esportare in PDF o Excel. Clienti: totali solo sui tuoi lavori."
 }
