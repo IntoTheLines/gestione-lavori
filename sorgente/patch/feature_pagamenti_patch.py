@@ -74,7 +74,7 @@ PDF = r'''function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente
     let x=M+6;
     for(const k of cols){
       if(k.t==="Lavoro")lines.forEach((l,i)=>T(x,y-i*12,l,fz));
-      else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz,0,"0.3 0.33 0.38"));
+      else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz));
       else if(k.t==="N° fattura")T(x,y,j.numFattura||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
       else if(k.t==="Pagato il"){const pg=pagStato(j)===2;T(x,y,j.dataPagamento?fmtD(j.dataPagamento):(pg?"pagato":"-"),fz,0,!j.dataPagamento&&!pg?"0.6 0.62 0.65":"")}

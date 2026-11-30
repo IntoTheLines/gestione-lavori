@@ -45,3 +45,8 @@ if __name__=="__main__":
         for a,b in R3:
             assert s.count(a)==1,(f,a[:70]); s=s.replace(a,b)
         open(f,"w",encoding="utf-8").write(s); print("ok consegna",f)
+
+# PDF: prima il cliente poi il lavoro; "Pagato il" diventa "Pagamento" (applicato a mano dopo R3)
+R4=[('?[{t:"Lavoro",w:150},{t:"Cliente",w:100,k:"cli"},','?[{t:"Cliente",w:100,k:"cli"},{t:"Lavoro",w:150},'),
+ ('{t:"Pagato il",w:62}','{t:"Pagamento",w:62}'),('{t:"Pagato il",w:72}','{t:"Pagamento",w:72}'),
+ ('else if(k.t==="Pagato il")','else if(k.t==="Pagamento")')]

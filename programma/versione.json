@@ -1,4 +1,4 @@
 {
   "versione": "1.6.1",
-  "note": "Nuovo campo N° preventivo nella scheda lavoro; in Pagamenti si vedono N° preventivo e data di consegna."
+  "note": "Nuovo campo N° preventivo. Pagamenti: N° preventivo e data di consegna; nel PDF prima il cliente, poi il lavoro."
 }

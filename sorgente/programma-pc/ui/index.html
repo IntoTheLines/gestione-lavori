@@ -794,8 +794,8 @@ function pdfBuild(pages){ // pages = stream di contenuto; restituisce il PDF com
   return s+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months (fasce per mese di pagamento)
   const M=40,W=515,cols=opt.cli
-    ?[{t:"Lavoro",w:150},{t:"Cliente",w:100,k:"cli"},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Pagato il",w:62},{t:"Importo",w:74,r:1}]
-    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Pagato il",w:72},{t:"Importo",w:103,r:1}];
+    ?[{t:"Cliente",w:100,k:"cli"},{t:"Lavoro",w:150},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Pagamento",w:62},{t:"Importo",w:74,r:1}]
+    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Pagamento",w:72},{t:"Importo",w:103,r:1}];
   const pages=[];let c="",y=0;
   const T=(x,yy,s,sz,b,col)=>{c+=`BT ${col?col+" rg ":""}/${b?"F2":"F1"} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(s)}) Tj ET\n`+(col?"0 g\n":"")};
   const TR=(xr,yy,s,sz,b,col)=>T(xr-pdfW(s,sz,b),yy,s,sz,b,col);
@@ -823,10 +823,10 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
     let x=M+6;
     for(const k of cols){
       if(k.t==="Lavoro")lines.forEach((l,i)=>T(x,y-i*12,l,fz));
-      else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz,0,"0.3 0.33 0.38"));
+      else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz));
       else if(k.t==="N° preventivo")T(x,y,j.numPreventivo||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
-      else if(k.t==="Pagato il"){const pg=pagStato(j)===2;T(x,y,j.dataPagamento?fmtD(j.dataPagamento):(pg?"pagato":"-"),fz,0,!j.dataPagamento&&!pg?"0.6 0.62 0.65":"")}
+      else if(k.t==="Pagamento"){const pg=pagStato(j)===2;T(x,y,j.dataPagamento?fmtD(j.dataPagamento):(pg?"pagato":"-"),fz,0,!j.dataPagamento&&!pg?"0.6 0.62 0.65":"")}
       else TR(x+k.w-12,y,j.importo!==""&&j.importo!=null?eur(j.importo):"-",fz,1);
       x+=k.w}
     y-=h-6;L(M,y,M+W,y);y-=14;tot+=+j.importo||0;inc+=Math.min(+j.incassato||0,+j.importo||0)}
