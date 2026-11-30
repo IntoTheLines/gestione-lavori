@@ -211,13 +211,14 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .pgrp table{border:0;border-radius:0;table-layout:fixed}
 .pgrp th{cursor:default;background:#fff}
 .pgrp th.pc,.pgrp td.pc{width:44px;text-align:center;padding-left:6px;padding-right:6px;cursor:pointer}
-.pgrp th:nth-child(2){width:auto}.pgrp th:nth-child(3){width:15%}.pgrp th:nth-child(4){width:17%}.pgrp th:nth-child(5){width:13%}.pgrp th:nth-child(6){width:14%}
+.pgrp th:nth-child(2){width:auto}.pgrp th:nth-child(3){width:13%}.pgrp th:nth-child(4){width:12%}.pgrp th:nth-child(5){width:15%}.pgrp th:nth-child(6){width:12%}.pgrp th:nth-child(7){width:13%}
 .pgrp tr.sel td{background:var(--mb)}
+.pvm{display:none}@media (max-width:900px){.pvm{display:block}}
 .pck{width:19px;height:19px;min-height:0!important;margin:0;accent-color:var(--acc);cursor:pointer;vertical-align:middle}
 #paySelInfo{font-weight:600}
 @media (max-width:900px){.tabs button[data-tab=pagamenti]::before{content:"💶"}
-  .pgrp th:nth-child(3),.pgrp td:nth-child(3),.pgrp th:nth-child(5),.pgrp td:nth-child(5){display:none}
-  .pgrp th,.pgrp td{padding:8px 6px}.pgrp th:nth-child(4){width:28%}.pgrp th:nth-child(6){width:30%}
+  .pgrp th:nth-child(3),.pgrp td:nth-child(3),.pgrp th:nth-child(4),.pgrp td:nth-child(4),.pgrp th:nth-child(6),.pgrp td:nth-child(6){display:none}
+  .pgrp th,.pgrp td{padding:8px 6px}.pgrp th:nth-child(5){width:28%}.pgrp th:nth-child(7){width:30%}
   #payBar .spacer{display:none}#payBar .b{flex:1 1 calc(50% - 4px)}#payBar #qp{flex:1 1 100%}#payBar select{flex:1 1 100%}#paySelInfo{flex:1 1 100%}}
 </style>
 </head>
@@ -331,6 +332,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <label>Importo totale (€)<input type="number" id="jImp" min="0" step="0.01"></label>
       <label>Già incassato (€)<input type="number" id="jPaid" min="0" step="0.01"></label>
       <label>Modalità di pagamento<select id="jTerm"></select></label>
+      <label>N° preventivo<input id="jPrev" placeholder="es. 25/2026"></label>
       <label>N° fattura<input id="jNum" placeholder="es. 12/2026"></label>
       <label>Data fattura<input type="date" id="jInv"></label>
       <label>Scadenza pagamento<input type="date" id="jScad"><span class="hint" id="jScadHint"></span></label>
@@ -524,7 +526,7 @@ function renderJobs(){
     if(fc&&j.cliente!==fc)return false;
     if(fs==="attivi"?j.stato==3:(fs!==""&&j.stato!=fs))return false;
     const ps=pagStato(j);if(fp==="aperti"?(ps===2||ps===-1):(fp!==""&&ps!=fp))return false;
-    if(q&&!(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")).toLowerCase().includes(q))return false;
+    if(q&&!(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")+" "+(j.numPreventivo||"")).toLowerCase().includes(q))return false;
     return true});
   const val={cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)===2?"9999":(scadOf(j)||"9998")};
   list.sort((a,b)=>{const x=val[sortKey](a),y=val[sortKey](b);return (x>y?1:x<y?-1:0)*sortDir});
@@ -634,7 +636,7 @@ function openJob(j){
   $("#jDesc").value=j?.descrizione||"";$("#jDue").value=j?.consegna||"";$("#jStato").value=j?.stato??0;
   $("#jProg").value=j?.avanzamento??0;$("#jProgVal").textContent=($("#jProg").value)+"%";
   $("#jImp").value=j?.importo??"";$("#jPaid").value=j?.incassato??"";$("#jPayDate").value=j?.dataPagamento||"";
-  $("#jTerm").value=j?.modalita||"";$("#jInv").value=j?.dataFattura||"";$("#jNum").value=j?.numFattura||"";
+  $("#jTerm").value=j?.modalita||"";$("#jInv").value=j?.dataFattura||"";$("#jNum").value=j?.numFattura||"";$("#jPrev").value=j?.numPreventivo||"";
   $("#jScad").dataset.manual=j?.scadenza?"1":"";$("#jScad").value=j?.scadenza||"";updScad();$("#jNote").value=j?.note||"";
   $("#btnDelJob").style.visibility=j?"visible":"hidden";$("#btnJobNote").style.display=j?"":"none";$("#newCli").classList.remove("on");updPagLabel();
   $("#dJob").showModal();
@@ -646,7 +648,7 @@ $("#formJob").onsubmit=e=>{
   if(!j){j=editJob||{id:uid(),creato:today(),utente:me};db.lavori.push(j)}
   Object.assign(j,{cliente:$("#jCli").value,descrizione:$("#jDesc").value.trim(),consegna:$("#jDue").value,stato:+$("#jStato").value,
     avanzamento:+$("#jProg").value,importo:$("#jImp").value===""?"":+$("#jImp").value,incassato:$("#jPaid").value===""?"":+$("#jPaid").value,
-    dataPagamento:$("#jPayDate").value,modalita:$("#jTerm").value,dataFattura:$("#jInv").value,numFattura:$("#jNum").value.trim(),
+    dataPagamento:$("#jPayDate").value,modalita:$("#jTerm").value,dataFattura:$("#jInv").value,numFattura:$("#jNum").value.trim(),numPreventivo:$("#jPrev").value.trim(),
     scadenza:$("#jScad").dataset.manual?$("#jScad").value:"",note:$("#jNote").value});
   touch(j);delete db.eliminati[j.id];
   save();$("#dJob").close();render();
@@ -787,8 +789,8 @@ function pdfBuild(pages){ // pages = stream di contenuto; restituisce il PDF com
   return s+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months (fasce per mese di pagamento)
   const M=40,W=515,cols=opt.cli
-    ?[{t:"Lavoro",w:150},{t:"Cliente",w:105,k:"cli"},{t:"N° fattura",w:62},{t:"Consegna",w:62},{t:"Pagato il",w:62},{t:"Importo",w:74,r:1}]
-    :[{t:"Lavoro",w:190},{t:"N° fattura",w:78},{t:"Consegna",w:72},{t:"Pagato il",w:72},{t:"Importo",w:103,r:1}];
+    ?[{t:"Lavoro",w:150},{t:"Cliente",w:100,k:"cli"},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Pagato il",w:62},{t:"Importo",w:74,r:1}]
+    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Pagato il",w:72},{t:"Importo",w:103,r:1}];
   const pages=[];let c="",y=0;
   const T=(x,yy,s,sz,b,col)=>{c+=`BT ${col?col+" rg ":""}/${b?"F2":"F1"} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(s)}) Tj ET\n`+(col?"0 g\n":"")};
   const TR=(xr,yy,s,sz,b,col)=>T(xr-pdfW(s,sz,b),yy,s,sz,b,col);
@@ -817,7 +819,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
     for(const k of cols){
       if(k.t==="Lavoro")lines.forEach((l,i)=>T(x,y-i*12,l,fz));
       else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz,0,"0.3 0.33 0.38"));
-      else if(k.t==="N° fattura")T(x,y,j.numFattura||"-",fz);
+      else if(k.t==="N° preventivo")T(x,y,j.numPreventivo||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
       else if(k.t==="Pagato il"){const pg=pagStato(j)===2;T(x,y,j.dataPagamento?fmtD(j.dataPagamento):(pg?"pagato":"-"),fz,0,!j.dataPagamento&&!pg?"0.6 0.62 0.65":"")}
       else TR(x+k.w-12,y,j.importo!==""&&j.importo!=null?eur(j.importo):"-",fz,1);
@@ -854,7 +856,7 @@ function renderPay(){
   yS.value=[...yS.options].some(o=>o.value===yv)?yv:"";
   const q=$("#qp").value.toLowerCase(),fy=yS.value;
   payVis=all.filter(j=>{const k=payKey(j);if(fy==="-"?k:(fy&&!k.startsWith(fy)))return false;
-    return !q||(j.descrizione+" "+cliName(j.cliente)+" "+(j.numFattura||"")+" "+(j.note||"")).toLowerCase().includes(q)});
+    return !q||(j.descrizione+" "+cliName(j.cliente)+" "+(j.numPreventivo||"")+" "+(j.numFattura||"")+" "+(j.note||"")).toLowerCase().includes(q)});
   updPayInfo();
   if(!payVis.length){$("#payWrap").innerHTML='<div class="empty">'+(all.length?"Nessun lavoro corrisponde alla ricerca.":"Qui compaiono i tuoi lavori <b>Completati</b> e <b>Consegnati</b>, divisi per mese di pagamento.")+'</div>';return}
   const by=new Map();payVis.forEach(j=>{const k=payKey(j);if(!by.has(k))by.set(k,[]);by.get(k).push(j)});
@@ -864,9 +866,9 @@ function renderPay(){
     const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf",t=js.reduce((s,j)=>s+(+j.importo||0),0),n=js.filter(j=>paySel.has(j.id)).length;
     return `<div class="pgrp" style="--mc:${col};--mb:${col}2e"><div class="pgh" data-g="${k}"><input type="checkbox" class="pck" data-g="${k}"${n&&n===js.length?" checked":""}${n&&n<js.length?" data-ind=1":""}>
       <b>${esc(monthLbl(k))}</b><span class="cnt">${js.length} lavor${js.length===1?"o":"i"}</span><span class="atot">${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small></span></div>
-      <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° fattura</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th></tr></thead><tbody>
+      <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° preventivo</th><th>Consegna</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th></tr></thead><tbody>
       ${js.map(j=>{const ps=pagStato(j),on=paySel.has(j.id);return `<tr class="row${on?" sel":""}" data-id="${j.id}"><td class="pc"><input type="checkbox" class="pck" data-id="${j.id}"${on?" checked":""}></td>
-        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente))}</div></td><td>${esc(j.numFattura||"")}</td><td>${dt(j)}</td>
+        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente))}</div>${j.numPreventivo?`<div class="hint pvm">Prev. ${esc(j.numPreventivo)}</div>`:""}${j.consegna?`<div class="hint pvm">Consegna ${fmtD(j.consegna)}</div>`:""}</td><td>${esc(j.numPreventivo||"")}</td><td>${j.consegna?fmtD(j.consegna):'<span class="hint">—</span>'}</td><td>${dt(j)}</td>
         <td>${ps>=0?`<span class="pill p${ps}">${PAG[ps]}</span>`:""}</td><td class="num">${eur(j.importo)}</td></tr>`}).join("")}
       </tbody></table></div>`}).join("");
   const w=$("#payWrap");w.querySelectorAll("input[data-ind]").forEach(i=>i.indeterminate=true);
@@ -889,8 +891,8 @@ $("#payPdf").onclick=async()=>{const list=paySelected();if(!list.length)return;c
 $("#payCsv").onclick=async()=>{const list=paySelected();if(!list.length)return;const nm=payExportInfo(list).name+".csv";
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const num=v=>v===""||v==null?"":String(v).replace(".",",");
-  const rows=[["Mese pagamento","Lavoro","Cliente","N° fattura","Data consegna","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
-    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.numFattura||""),j.consegna?fmtD(j.consegna):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
+  const rows=[["Mese pagamento","Lavoro","Cliente","N° preventivo","Data consegna","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
+    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
   const str="﻿"+rows.join("\r\n")+"\r\n";
   try{if(window.desktop&&desktop.pick){const p=await desktop.pick("csv",nm);if(!p)return;await desktop.write(p,str);if(desktop.open&&confirm("File salvato in:\n"+p+"\n\nAprirlo in Excel adesso?"))desktop.open(p);return}
     const blob=new Blob([str],{type:"text/csv;charset=utf-8"});const file=new File([blob],nm,{type:"text/csv"});

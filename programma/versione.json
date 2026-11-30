@@ -1,4 +1,4 @@
 {
-  "versione": "1.6.0",
-  "note": "Nuova sezione Pagamenti: lavori completati divisi per mese, spunte per esportare in PDF o Excel. Clienti: totali solo sui tuoi lavori."
+  "versione": "1.6.1",
+  "note": "Nuovo campo N° preventivo nella scheda lavoro; in Pagamenti si vedono N° preventivo e data di consegna."
 }
