@@ -830,28 +830,29 @@ function pdfWrap(s,sz,max,b){const out=[];for(const para of String(s||"").split(
   for(const w of para.split(/\s+/)){const t=line?line+" "+w:w;if(pdfW(t,sz,b)<=max||!line)line=t;else{out.push(line);line=w}
     while(pdfW(line,sz,b)>max&&line.length>1){let k=line.length;while(k>1&&pdfW(line.slice(0,k),sz,b)>max)k--;out.push(line.slice(0,k));line=line.slice(k)}}
   out.push(line)}return out}
-function pdfBuild(pages){ // pages = stream di contenuto; restituisce il PDF come stringa ASCII
+function pdfBuild(pages,land){ // pages = stream di contenuto; restituisce il PDF come stringa ASCII
   const o=[];const add=s=>{o.push(s);return o.length};
   add("<< /Type /Catalog /Pages 2 0 R >>");add("");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   const kids=[];for(const c of pages){const ci=add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`))}
+    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${land?"842 595":"595 842"}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`))}
   o[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
   let s="%PDF-1.4\n";const off=[];o.forEach((x,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${x}\nendobj\n`});
   const xr=s.length;s+=`xref\n0 ${o.length+1}\n0000000000 65535 f \n`+off.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("");
   return s+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months (fasce per mese di pagamento)
-  const M=40,W=515,cols=opt.cli
-    ?[{t:"Cliente",w:95,k:"cli"},{t:"Lavoro",w:130},{t:"N° preventivo",w:66},{t:"Consegna",w:57},{t:"Scadenza pagamento",w:95},{t:"Importo",w:72,r:1}]
-    :[{t:"Lavoro",w:175},{t:"N° preventivo",w:75},{t:"Consegna",w:70},{t:"Scadenza pagamento",w:100},{t:"Importo",w:95,r:1}];
+  const M=40,W=762,TOP=555,cols=opt.cli // pagina orizzontale A4
+    ?[{t:"Cliente",w:105,k:"cli"},{t:"Lavoro",w:160},{t:"N° preventivo",w:72},{t:"Consegna",w:62},{t:"Scadenza pagamento",w:106},{t:"Note",w:182},{t:"Importo",w:75,r:1}]
+    :[{t:"Lavoro",w:210},{t:"N° preventivo",w:80},{t:"Consegna",w:68},{t:"Scadenza pagamento",w:100},{t:"Note",w:224},{t:"Importo",w:80,r:1}];
+  const cw=t=>(cols.find(k=>k.t===t)||{w:0}).w;
   const pages=[];let c="",y=0;
   const T=(x,yy,s,sz,b,col)=>{c+=`BT ${col?col+" rg ":""}/${b?"F2":"F1"} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(s)}) Tj ET\n`+(col?"0 g\n":"")};
   const TR=(xr,yy,s,sz,b,col)=>T(xr-pdfW(s,sz,b),yy,s,sz,b,col);
   const L=(x1,y1,x2,y2,g)=>{c+=`${g||0.85} G 0.6 w ${x1} ${y1.toFixed(1)} m ${x2} ${y2.toFixed(1)} l S\n`};
   const head=()=>{c+=`0.95 g ${M} ${(y-6).toFixed(1)} ${W} 20 re f 0 g\n`;let x=M+6;
     cols.forEach(k=>{k.r?TR(x+k.w-12,y,k.t,9,1):T(x,y,k.t,9,1);x+=k.w});y-=22};
-  const newPage=first=>{if(c)pages.push(c);c="";y=800;
+  const newPage=first=>{if(c)pages.push(c);c="";y=TOP;
     TR(M+W,y,"Generato il "+fmtD(today()),9);y-=26;
     if(first){T(M,y,opt.title,18,1);y-=18;T(M,y,opt.sub,10,0,"0.42 0.45 0.5");y-=26}
     head()};
@@ -865,9 +866,10 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
         const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf";
         c+=`${rgb(col,.62)} rg ${M} ${(y-6).toFixed(1)} ${W} 20 re f ${rgb(col,0)} rg ${M} ${(y-6).toFixed(1)} 4 20 re f 0 g\n`;
         T(M+10,y,monthLbl(k),10,1);TR(M+W-6,y,eur(sub),10,1);y-=24}}
-    const lines=pdfWrap(j.descrizione,fz,cols[0].w-10,0);
-    const cl=opt.cli?pdfWrap(cliName(j.cliente),fz,cols[1].w-10,0):[];
-    const h=Math.max(lines.length,cl.length)*12+8;
+    const lines=pdfWrap(j.descrizione,fz,cw("Lavoro")-10,0);
+    const cl=opt.cli?pdfWrap(cliName(j.cliente),fz,cw("Cliente")-10,0):[];
+    let nl=pdfWrap(String(j.note||"").trim(),8.5,cw("Note")-10,0).filter((l,i,a)=>l||i<a.length-1);if(nl.length>8){nl=nl.slice(0,8);nl[7]+="..."}
+    const h=Math.max(lines.length,cl.length,nl.length*11/12)*12+8;
     if(y-h<70){newPage(false)}
     let x=M+6;
     for(const k of cols){
@@ -876,6 +878,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
       else if(k.t==="N° preventivo")T(x,y,j.numPreventivo||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
       else if(k.t==="Scadenza pagamento"){const sc=scadOf(j);T(x,y,sc?fmtD(sc):"-",fz,0,sc?"":"0.6 0.62 0.65")}
+      else if(k.t==="Note")nl.forEach((l,i)=>T(x,y-i*11,l,8.5,0,"0.3 0.33 0.38"));
       else TR(x+k.w-12,y,j.importo!==""&&j.importo!=null?eur(j.importo):"-",fz,1);
       x+=k.w}
     y-=h-6;L(M,y,M+W,y);y-=14;tot+=+j.importo||0;inc+=Math.min(+j.incassato||0,+j.importo||0)}
@@ -884,7 +887,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
   y-=6;const rx=M+W-6,lx=M+W-230;
   [["Totale",tot,1]].forEach(([k,v,b])=>{T(lx,y,k,10,b);TR(rx,y,eur(v),10,b);y-=16});
   pages.push(c);
-  return pdfBuild(pages.map((p,i)=>p+`BT /F1 8 Tf 0.5 g ${M+W/2-20} 28 Td (${pdfEsc("Pagina "+(i+1)+" di "+pages.length)}) Tj ET\n`))}
+  return pdfBuild(pages.map((p,i)=>p+`BT /F1 8 Tf 0.5 g ${M+W/2-20} 28 Td (${pdfEsc("Pagina "+(i+1)+" di "+pages.length)}) Tj ET\n`),true)}
 async function savePdf(name,str){
   if(window.desktop&&desktop.pick&&!window.__mobileWeb){const p=await desktop.pick("pdf",name);if(!p)return;await desktop.write(p,str);
     if(desktop.open&&confirm("PDF salvato in:\n"+p+"\n\nAprirlo adesso?"))desktop.open(p);return}
