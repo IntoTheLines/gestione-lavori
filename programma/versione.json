@@ -1,4 +1,4 @@
 {
-  "versione": "1.6.1",
-  "note": "Nuovo campo N° preventivo. Pagamenti: N° preventivo e data di consegna; nel PDF prima il cliente, poi il lavoro."
+  "versione": "1.7.0",
+  "note": "Nuova vista Calendario in I miei lavori: i lavori come barre sul mese, dal giorno di inserimento alla consegna."
 }
