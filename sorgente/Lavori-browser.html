@@ -78,7 +78,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .addc:hover{background:#e2e5ea;color:var(--ink)}
 [hidden]{display:none!important}
 .grp table{table-layout:fixed}
-.grp th:nth-child(1){width:21%}.grp th:nth-child(2){width:13%}.grp th:nth-child(3){width:10%}.grp th:nth-child(4){width:13%}.grp th:nth-child(5){width:9%}.grp th:nth-child(6){width:11%}.grp th:nth-child(7){width:12%}
+.grp th:nth-child(1){width:8%}.grp th:nth-child(2){width:19%}.grp th:nth-child(3){width:12%}.grp th:nth-child(4){width:9%}.grp th:nth-child(5){width:12%}.grp th:nth-child(6){width:9%}.grp th:nth-child(7){width:10%}.grp th:nth-child(8){width:11%}
 #login{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .lbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;width:min(420px,100%);box-shadow:0 10px 40px rgba(0,0,0,.08);text-align:center}
 .lbox h2{margin:0 0 4px}.lbox p{color:var(--muted);margin:0 0 18px}
@@ -207,7 +207,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 /* ----- Pagamenti ----- */
 .pgrp{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--mc);border-radius:8px;margin-bottom:12px;overflow:hidden}
 .pgh{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--mb);cursor:pointer;user-select:none}
-.pgh b{font-size:15px}.pgh .atot{margin-left:auto;text-align:right;font-weight:600}.pgh .atot small{display:block;font-weight:400;font-size:11px;color:#16a34a}
+.pgh b{font-size:15px;color:var(--mc)}.pgh .atot{margin-left:auto;text-align:right;font-weight:600}.pgh .atot small{display:block;font-weight:400;font-size:11px;color:#16a34a}
 .pgrp table{border:0;border-radius:0;table-layout:fixed}
 .pgrp th{cursor:default;background:#fff}
 .pgrp th.pc,.pgrp td.pc{width:44px;text-align:center;padding-left:6px;padding-right:6px;cursor:pointer}
@@ -577,7 +577,7 @@ function renderJobs(){
     const ps=pagStato(j);if(fp==="aperti"?(ps===2||ps===-1):(fp!==""&&ps!=fp))return false;
     if(q&&!(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")+" "+(j.numPreventivo||"")).toLowerCase().includes(q))return false;
     return true});
-  const val={cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)===2?"9999":(scadOf(j)||"9998")};
+  const val={prev:j=>(j.numPreventivo||"￿").toLowerCase(),cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)===2?"9999":(scadOf(j)||"9998")};
   list.sort((a,b)=>{const x=val[sortKey](a),y=val[sortKey](b);return (x>y?1:x<y?-1:0)*sortDir});
   // riepilogo
   const att=base.filter(j=>j.stato!=3),t=today();
@@ -622,7 +622,7 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=`<div class="board">${groups.map(g=>`<div class="col" data-st="${g.i}">
       <div class="colh"><span class="dot" style="background:${COL[g.i]}"></span>${g.s}<span class="cnt">${g.items.length}</span></div>
       ${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" draggable="${!team}" data-id="${j.id}">
-        <div class="ct">${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
         <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}</span>`:""}${j.importo?`<span>${eur(j.importo)}</span>`:""}</div>
         ${pagStato(j)>=0&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div></div>`}).join("")}
@@ -638,7 +638,7 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp mgrp${collapsed[g.i]?" closed":""}">
       <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
       <div class="mgrid">${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" style="--c:${COL[g.i]}" data-id="${j.id}">
-        <div class="ct">${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
         <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</span>`:"<span></span>"}${j.importo?`<b>${eur(j.importo)}${j.numFattura?` <span class="hint" style="font-weight:400">· Fatt. ${esc(j.numFattura)}</span>`:""}</b>`:""}</div>
         ${pagStato(j)>=0&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div>
@@ -647,13 +647,13 @@ function renderJobs(){
     $("#jobsWrap").querySelectorAll(".card").forEach(c=>c.onclick=()=>openJob(db.lavori.find(j=>j.id===c.dataset.id)));
     return;
   }
-  const head=`<tr><th data-k="descrizione">Lavoro${arrow("descrizione")}</th><th data-k="cliente">Cliente${arrow("cliente")}</th><th data-k="due">Consegna${arrow("due")}</th>
+  const head=`<tr><th data-k="prev">N° prev.${arrow("prev")}</th><th data-k="descrizione">Lavoro${arrow("descrizione")}</th><th data-k="cliente">Cliente${arrow("cliente")}</th><th data-k="due">Consegna${arrow("due")}</th>
     <th data-k="prog">Avanzamento${arrow("prog")}</th><th data-k="imp" style="text-align:right">Importo${arrow("imp")}</th>
     <th data-k="pag">Pagamento${arrow("pag")}</th><th data-k="scad">Data pagamento${arrow("scad")}</th><th>Note</th></tr>`;
   $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp${collapsed[g.i]?" closed":""}">
     <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
     <table><thead>${head}</thead><tbody>${g.items.map(j=>{const dc=dueCls(j);
-      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td><b>${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliName(j.cliente))}</td>
+      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td>${esc(j.numPreventivo||"")}</td><td><b>${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliName(j.cliente))}</td>
       <td class="${dc}">${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</td>
       <td><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</td>
       <td class="num">${j.importo?eur(j.importo):""}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td>${pagHtml(j)}</td><td>${payDateHtml(j)}</td>
@@ -839,8 +839,8 @@ function pdfBuild(pages){ // pages = stream di contenuto; restituisce il PDF com
   return s+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months (fasce per mese di pagamento)
   const M=40,W=515,cols=opt.cli
-    ?[{t:"Cliente",w:100,k:"cli"},{t:"Lavoro",w:150},{t:"N° preventivo",w:67},{t:"Consegna",w:62},{t:"Scadenza",w:62},{t:"Importo",w:74,r:1}]
-    :[{t:"Lavoro",w:190},{t:"N° preventivo",w:78},{t:"Consegna",w:72},{t:"Scadenza",w:72},{t:"Importo",w:103,r:1}];
+    ?[{t:"Cliente",w:95,k:"cli"},{t:"Lavoro",w:130},{t:"N° preventivo",w:66},{t:"Consegna",w:57},{t:"Scadenza pagamento",w:95},{t:"Importo",w:72,r:1}]
+    :[{t:"Lavoro",w:175},{t:"N° preventivo",w:75},{t:"Consegna",w:70},{t:"Scadenza pagamento",w:100},{t:"Importo",w:95,r:1}];
   const pages=[];let c="",y=0;
   const T=(x,yy,s,sz,b,col)=>{c+=`BT ${col?col+" rg ":""}/${b?"F2":"F1"} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(s)}) Tj ET\n`+(col?"0 g\n":"")};
   const TR=(xr,yy,s,sz,b,col)=>T(xr-pdfW(s,sz,b),yy,s,sz,b,col);
@@ -859,7 +859,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
       if(k!==curM){curM=k;const sub=list.filter(x=>payKey(x)===k).reduce((s,x)=>s+(+x.importo||0),0);
         if(y<110)newPage(false);
         const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf";
-        c+=`${rgb(col,.72)} rg ${M} ${(y-6).toFixed(1)} ${W} 20 re f ${rgb(col,0)} rg ${M} ${(y-6).toFixed(1)} 4 20 re f 0 g\n`;
+        c+=`${rgb(col,.62)} rg ${M} ${(y-6).toFixed(1)} ${W} 20 re f ${rgb(col,0)} rg ${M} ${(y-6).toFixed(1)} 4 20 re f 0 g\n`;
         T(M+10,y,monthLbl(k),10,1);TR(M+W-6,y,eur(sub),10,1);y-=24}}
     const lines=pdfWrap(j.descrizione,fz,cols[0].w-10,0);
     const cl=opt.cli?pdfWrap(cliName(j.cliente),fz,cols[1].w-10,0):[];
@@ -871,7 +871,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
       else if(k.k==="cli")cl.forEach((l,i)=>T(x,y-i*12,l,fz));
       else if(k.t==="N° preventivo")T(x,y,j.numPreventivo||"-",fz);
       else if(k.t==="Consegna")T(x,y,j.consegna?fmtD(j.consegna):"-",fz);
-      else if(k.t==="Scadenza"){const sc=scadOf(j);T(x,y,sc?fmtD(sc):"-",fz,0,sc?"":"0.6 0.62 0.65")}
+      else if(k.t==="Scadenza pagamento"){const sc=scadOf(j);T(x,y,sc?fmtD(sc):"-",fz,0,sc?"":"0.6 0.62 0.65")}
       else TR(x+k.w-12,y,j.importo!==""&&j.importo!=null?eur(j.importo):"-",fz,1);
       x+=k.w}
     y-=h-6;L(M,y,M+W,y);y-=14;tot+=+j.importo||0;inc+=Math.min(+j.incassato||0,+j.importo||0)}
@@ -889,7 +889,7 @@ async function savePdf(name,str){
   if(isNarrow()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 /* ---------- Pagamenti: lavori completati per mese di pagamento, spunte per esportare ---------- */
-const MCOL=["#8fa8c8","#a99bc9","#8fbfa8","#b3c48c","#cdb98f","#d6a690","#c99aa6","#d2b27c","#9db8b0","#c3a184","#9ba0c6","#8fb3c4"]; // gen…dic, toni tenui
+const MCOL=["#2563eb","#db2777","#16a34a","#9333ea","#ca8a04","#0891b2","#dc2626","#0d9488","#ea580c","#4f46e5","#65a30d","#be123c"]; // gen…dic, un colore acceso per mese
 const payKey=j=>(j.dataPagamento||scadOf(j)||"").slice(0,7); // mese del pagamento (se manca: scadenza prevista)
 const monthLbl=k=>{if(!k)return "Senza data di pagamento";const s=new Date(k+"-15T12:00").toLocaleDateString("it-IT",{month:"long",year:"numeric"});return s[0].toUpperCase()+s.slice(1)};
 const payAll=()=>db.lavori.filter(j=>utOf(j)===me&&+j.stato>=2); // solo i miei, Completati o Consegnati
@@ -910,11 +910,12 @@ function renderPay(){
   updPayInfo();
   if(!payVis.length){$("#payWrap").innerHTML='<div class="empty">'+(all.length?"Nessun lavoro corrisponde alla ricerca.":"Qui compaiono i tuoi lavori <b>Completati</b> e <b>Consegnati</b>, divisi per mese di pagamento.")+'</div>';return}
   const by=new Map();payVis.forEach(j=>{const k=payKey(j);if(!by.has(k))by.set(k,[]);by.get(k).push(j)});
-  const ks=[...by.keys()].sort((a,b)=>!a?1:!b?-1:b.localeCompare(a));
+  const cm=today().slice(0,7),rk=k=>!k?[3,""]:k===cm?[0,""]:k>cm?[1,k]:[2,String(999999-+k.replace("-",""))];
+  const ks=[...by.keys()].sort((a,b)=>{const x=rk(a),y=rk(b);return x[0]-y[0]||x[1].localeCompare(y[1])});
   const dt=j=>j.dataPagamento?fmtD(j.dataPagamento):scadOf(j)?`<span class="hint">scad.</span> ${fmtD(scadOf(j))}`:'<span class="hint">—</span>';
   $("#payWrap").innerHTML=ks.map(k=>{const js=by.get(k).sort((a,b)=>(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||""));
     const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf",t=js.reduce((s,j)=>s+(+j.importo||0),0),n=js.filter(j=>paySel.has(j.id)).length;
-    return `<div class="pgrp" style="--mc:${col};--mb:${col}2e"><div class="pgh" data-g="${k}"><input type="checkbox" class="pck" data-g="${k}"${n&&n===js.length?" checked":""}${n&&n<js.length?" data-ind=1":""}>
+    return `<div class="pgrp" style="--mc:${col};--mb:${col}24"><div class="pgh" data-g="${k}"><input type="checkbox" class="pck" data-g="${k}"${n&&n===js.length?" checked":""}${n&&n<js.length?" data-ind=1":""}>
       <b>${esc(monthLbl(k))}</b><span class="cnt">${js.length} lavor${js.length===1?"o":"i"}</span><span class="atot">${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small></span></div>
       <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° preventivo</th><th>Consegna</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th></tr></thead><tbody>
       ${js.map(j=>{const ps=pagStato(j),on=paySel.has(j.id);return `<tr class="row${on?" sel":""}" data-id="${j.id}"><td class="pc"><input type="checkbox" class="pck" data-id="${j.id}"${on?" checked":""}></td>
