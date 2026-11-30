@@ -1,4 +1,4 @@
 {
-  "versione": "1.7.1",
-  "note": "PDF dei pagamenti: colonna Scadenza con la data di scadenza del pagamento."
+  "versione": "1.7.2",
+  "note": "Pagamenti: in alto i mesi più vicini, colori più accesi anche nel PDF. Lista lavori: colonna N° preventivo. PDF con le note dei lavori."
 }
