@@ -1,4 +1,4 @@
 {
-  "versione": "1.5.0",
-  "note": "Passando sopra 'Da incassare' si vedono gli incassi divisi per mese."
+  "versione": "1.5.1",
+  "note": "Clienti: lavori e 'da incassare' mostrano solo i tuoi lavori; i nomi dei clienti restano condivisi."
 }

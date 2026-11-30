@@ -354,7 +354,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <label>Consegna dal (facoltativo)<input type="date" id="pDal"></label>
       <label>al (facoltativo)<input type="date" id="pAl"></label>
       <label>Quali lavori<select id="pTipo"><option value="tutti">Tutti</option><option value="aperti">Solo da incassare</option><option value="pagati">Solo pagati</option></select></label>
-      <label>Di chi<select id="pChi"><option value="tutti">Tutto il team</option><option value="miei">Solo i miei</option></select></label>
+      <label>Di chi<select id="pChi"><option value="miei">Solo i miei</option><option value="tutti">Tutto il team</option></select></label>
       <div class="full hint" id="pInfo"></div>
     </div>
     <div class="df"><button type="button" class="b" id="btnCsv">📊 Excel</button><div class="spacer"></div><button type="button" class="b" onclick="this.closest('dialog').close()">Annulla</button><button class="b p">📄 Crea PDF</button></div>
@@ -849,8 +849,8 @@ function renderClients(){
   const q=$("#qc").value.toLowerCase();
   const list=db.clienti.filter(c=>!q||(c.nome+" "+(c.tel||"")+" "+(c.mail||"")).toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
   if(!db.clienti.length){$("#clientsWrap").innerHTML='<div class="empty">Nessun cliente. Aggiungili qui o direttamente quando crei un lavoro.</div>';return}
-  $("#clientsWrap").innerHTML=`<table><thead><tr><th>Nome</th><th>Telefono</th><th>Email</th><th>Indirizzo / P.IVA</th><th>Lavori</th><th style="text-align:right">Da incassare</th><th>Note</th></tr></thead><tbody>${list.map(c=>{
-    const js=db.lavori.filter(j=>j.cliente===c.id),att=js.filter(j=>j.stato!=3).length;
+  $("#clientsWrap").innerHTML=`<table><thead><tr><th>Nome</th><th>Telefono</th><th>Email</th><th>Indirizzo / P.IVA</th><th>I miei lavori</th><th style="text-align:right">Mio da incassare</th><th>Note</th></tr></thead><tbody>${list.map(c=>{
+    const js=db.lavori.filter(j=>j.cliente===c.id&&utOf(j)===me),att=js.filter(j=>j.stato!=3).length;
     const due=js.reduce((s,j)=>s+Math.max(0,(+j.importo||0)-(+j.incassato||0)),0);
     return `<tr class="row" data-id="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.tel)}</td><td>${esc(c.mail)}</td><td>${esc(c.addr)}</td>
     <td>${js.length}${att?` <span class="hint">(${att} aperti)</span>`:""}</td><td class="num">${due?eur(due):""}</td><td><div class="note">${esc(c.note)}</div></td></tr>`}).join("")}</tbody></table>`;
