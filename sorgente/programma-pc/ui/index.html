@@ -34,7 +34,7 @@ tr.row:hover td{background:#f7f9ff;cursor:pointer}
 td.num{text-align:right;white-space:nowrap}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .s0{background:#eef0f3;color:#4b5563}.s1{background:#dbeafe;color:#1e40af}.s2{background:#dcfce7;color:#166534}.s3{background:#e5e7eb;color:#374151}
-.p0{background:#fee2e2;color:#991b1b}.p1{background:#fef3c7;color:#92400e}.p2{background:#dcfce7;color:#166534}
+.p0{background:#fee2e2;color:#991b1b}.p1{background:#fef3c7;color:#92400e}.p2{background:#dcfce7;color:#166534}.p3{background:#f3e8ff;color:#7e22ce}
 .late{color:var(--red);font-weight:600}.soon{color:var(--amber);font-weight:600}
 .prog{width:80px;height:7px;background:#e5e7eb;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
 .prog i{display:block;height:100%;background:var(--acc)}
@@ -348,6 +348,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <label>Data di consegna<input type="date" id="jDue"></label>
       <label>Stato<select id="jStato"></select></label>
       <label class="full">Avanzamento: <span id="jProgVal">0%</span><input type="range" id="jProg" min="0" max="100" step="5" value="0"></label>
+      <label class="full chk"><input type="checkbox" id="jOm"> 🎁 Omaggio <span class="hint" style="display:inline">non va pagato e non conta in Da incassare</span></label>
       <label>Importo totale (€)<input type="number" id="jImp" min="0" step="0.01"></label>
       <label>Già incassato (€)<input type="number" id="jPaid" min="0" step="0.01"></label>
       <label>Modalità di pagamento<select id="jTerm"></select></label>
@@ -427,8 +428,10 @@ const eur=n=>(Number(n)||0).toLocaleString("it-IT",{style:"currency",currency:"E
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtD=d=>d?new Date(d+"T00:00").toLocaleDateString("it-IT"):"";
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}; // data locale (non UTC)
-function pagStato(j){const imp=+j.importo||0,p=+j.incassato||0;if(imp>0&&p>=imp)return 2;if(p>0)return 1;return imp>0?0:-1}
-const PAG=["Non pagato","Acconto","Pagato"];
+const impOf=j=>j.omaggio?0:(+j.importo||0); // importo che conta nei totali
+const omT=j=>j.omaggio?"🎁 ":"";
+function pagStato(j){if(j.omaggio)return 3;const imp=+j.importo||0,p=+j.incassato||0;if(imp>0&&p>=imp)return 2;if(p>0)return 1;return imp>0?0:-1}
+const PAG=["Non pagato","Acconto","Pagato","🎁 Omaggio"];
 // modalità di pagamento: giorni e se "fine mese" (FM). base: fattura (DF) o consegna
 const TERMS=[["","— nessuna —"],["Anticipato",0],["Rimessa diretta",0],["Alla consegna",0],["Bonifico vista fattura",0],
   ["30 gg DF",30],["30 gg DF FM",30,1],["60 gg DF",60],["60 gg DF FM",60,1],["90 gg DF",90],["90 gg DF FM",90,1],["120 gg DF FM",120,1],
@@ -579,20 +582,20 @@ function renderJobs(){
   let list=base.filter(j=>{
     if(fc&&j.cliente!==fc)return false;
     if(fs==="attivi"?j.stato==3:(fs!==""&&j.stato!=fs))return false;
-    const ps=pagStato(j);if(fp==="aperti"?(ps===2||ps===-1):(fp!==""&&ps!=fp))return false;
+    const ps=pagStato(j);if(fp==="aperti"?(ps>=2||ps===-1):(fp!==""&&ps!=fp))return false;
     if(q&&!(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")+" "+(j.numPreventivo||"")).toLowerCase().includes(q))return false;
     return true});
-  const val={prev:j=>(j.numPreventivo||"￿").toLowerCase(),cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)===2?"9999":(scadOf(j)||"9998")};
+  const val={prev:j=>(j.numPreventivo||"￿").toLowerCase(),cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)>=2?"9999":(scadOf(j)||"9998")};
   list.sort((a,b)=>{const x=val[sortKey](a),y=val[sortKey](b);return (x>y?1:x<y?-1:0)*sortDir});
   // riepilogo
   const att=base.filter(j=>j.stato!=3),t=today();
   const late=att.filter(j=>j.consegna&&j.consegna<t).length;
-  const daInc=base.reduce((s,j)=>s+Math.max(0,(+j.importo||0)-(+j.incassato||0)),0);
+  const daInc=base.reduce((s,j)=>s+Math.max(0,impOf(j)-(+j.incassato||0)),0);
   $("#summary").innerHTML=`<div><b>${att.length}</b><span>Lavori da consegnare</span></div><div><b style="color:${late?'var(--red)':''}">${late}</b><span>In ritardo</span></div><div><b>${eur(daInc)}</b><span>Da incassare</span><small class="netto" id="netto" title="Clic per cambiare la percentuale di tasse">Netto ≈ ${eur(daInc*(1-TAX/100))} <i>(−${TAX}% tasse)</i></small></div>`;
   // popup incassi per mese (passa il mouse; sul telefono tocca il riquadro)
   {const all=db.lavori.filter(j=>!scope||utOf(j)===scope),mesi={},ym=d=>d?d.slice(0,7):"";
    const cur=today().slice(0,7);
-   for(const j of all){const imp=+j.importo||0,inc=Math.min(+j.incassato||0,imp||Infinity);
+   for(const j of all){if(j.omaggio)continue;const imp=+j.importo||0,inc=Math.min(+j.incassato||0,imp||Infinity);
      if(pagStato(j)!==2&&imp>0){const m=ym(scadOf(j)||j.consegna)||"zz";(mesi[m]??={p:0,i:0}).p+=imp-(+j.incassato||0)}
      if(inc>0&&j.dataPagamento){const m=ym(j.dataPagamento);(mesi[m]??={p:0,i:0}).i+=inc}}
    const lim=(()=>{const d=new Date();d.setMonth(d.getMonth()-11);return d.toISOString().slice(0,7)})();
@@ -615,7 +618,7 @@ function renderJobs(){
   const arrow=k=>sortKey===k?(sortDir>0?" ▲":" ▼"):"";
   const in7=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
   const dueCls=j=>j.stato!=3&&j.consegna?(j.consegna<t?"late":j.consegna<=in7?"soon":""):"";
-  const payDateHtml=j=>{const ps=pagStato(j);
+  const payDateHtml=j=>{const ps=pagStato(j);if(ps===3)return '<span class="hint">non da pagare</span>';
     if(ps===2)return j.dataPagamento?`<span style="color:var(--green)">✔ ${fmtD(j.dataPagamento)}</span>`:"";
     const sc=scadOf(j);if(!sc)return j.modalita?`<span class="hint">${esc(j.modalita)}</span>`:"";
     const c=sc<t?"late":sc<=in7?"soon":"";
@@ -627,9 +630,9 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=`<div class="board">${groups.map(g=>`<div class="col" data-st="${g.i}">
       <div class="colh"><span class="dot" style="background:${COL[g.i]}"></span>${g.s}<span class="cnt">${g.items.length}</span></div>
       ${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" draggable="${!team}" data-id="${j.id}">
-        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
-        <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}</span>`:""}${j.importo?`<span>${eur(j.importo)}</span>`:""}</div>
-        ${pagStato(j)>=0&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}</span>`:""}${j.importo&&!j.omaggio?`<span>${eur(j.importo)}</span>`:""}</div>
+        ${pagStato(j)>=0&&pagStato(j)<3&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div></div>`}).join("")}
       ${team?"":`<button class="addc" data-st="${g.i}">+ Aggiungi lavoro</button>`}</div>`).join("")}</div>`;
     const w=$("#jobsWrap");
@@ -643,9 +646,9 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp mgrp${collapsed[g.i]?" closed":""}">
       <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
       <div class="mgrid">${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" style="--c:${COL[g.i]}" data-id="${j.id}">
-        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
-        <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</span>`:"<span></span>"}${j.importo?`<b>${eur(j.importo)}${j.numFattura?` <span class="hint" style="font-weight:400">· Fatt. ${esc(j.numFattura)}</span>`:""}</b>`:""}</div>
-        ${pagStato(j)>=0&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</span>`:"<span></span>"}${j.importo&&!j.omaggio?`<b>${eur(j.importo)}${j.numFattura?` <span class="hint" style="font-weight:400">· Fatt. ${esc(j.numFattura)}</span>`:""}</b>`:""}</div>
+        ${pagStato(j)>=0&&pagStato(j)<3&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div>
         ${j.note?`<div class="note" style="margin-top:6px">${esc(j.note)}</div>`:""}</div>`}).join("")}</div></div>`).join("");
     $("#jobsWrap").querySelectorAll(".grph").forEach(h=>h.onclick=()=>{collapsed[h.dataset.st]=!collapsed[h.dataset.st];renderJobs()});
@@ -658,10 +661,10 @@ function renderJobs(){
   $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp${collapsed[g.i]?" closed":""}">
     <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
     <table><thead>${head}</thead><tbody>${g.items.map(j=>{const dc=dueCls(j);
-      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td>${esc(j.numPreventivo||"")}</td><td><b>${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliName(j.cliente))}</td>
+      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td>${esc(j.numPreventivo||"")}</td><td><b>${omT(j)}${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliName(j.cliente))}</td>
       <td class="${dc}">${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</td>
       <td><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</td>
-      <td class="num">${j.importo?eur(j.importo):""}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td>${pagHtml(j)}</td><td>${payDateHtml(j)}</td>
+      <td class="num">${j.importo&&!j.omaggio?eur(j.importo):""}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td>${pagHtml(j)}</td><td>${payDateHtml(j)}</td>
       <td><div class="note">${esc(j.note)}</div></td></tr>`}).join("")}</tbody></table></div>`).join("");
   $("#jobsWrap").querySelectorAll(".grph").forEach(h=>h.onclick=()=>{collapsed[h.dataset.st]=!collapsed[h.dataset.st];renderJobs()});
   $("#jobsWrap").querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=sortKey===k?-sortDir:1;sortKey=k;renderJobs()});
@@ -678,7 +681,9 @@ function updScad(){const auto=calcScad($("#jTerm").value,$("#jInv").value||$("#j
 ["#jTerm","#jInv","#jDue"].forEach(s=>$(s).addEventListener("input",updScad));
 $("#jScad").addEventListener("input",()=>{$("#jScad").dataset.manual=$("#jScad").value?"1":"";if(!$("#jScad").value)updScad()});
 $("#jPayDate").addEventListener("input",()=>{if($("#jPayDate").value&&$("#jPaid").value===""&&$("#jImp").value){$("#jPaid").value=$("#jImp").value;updPagLabel()}});
-function updPagLabel(){const ps=pagStato({importo:$("#jImp").value,incassato:$("#jPaid").value});$("#jPagLabel").value=ps<0?"—":PAG[ps]}
+function updOm(){const om=$("#jOm").checked,ro=$("#dJob").classList.contains("ro");["#jPaid","#jTerm","#jScad","#jPayDate"].forEach(s=>$(s).disabled=om||ro);updPagLabel()}
+$("#jOm").onchange=updOm;
+function updPagLabel(){const ps=pagStato({importo:$("#jImp").value,incassato:$("#jPaid").value,omaggio:$("#jOm").checked});$("#jPagLabel").value=ps<0?"—":PAG[ps]}
 $("#jImp").oninput=$("#jPaid").oninput=updPagLabel;
 $("#jProg").oninput=()=>$("#jProgVal").textContent=$("#jProg").value+"%";
 $("#jStato").onchange=()=>{if($("#jStato").value>=2&&+$("#jProg").value<100){$("#jProg").value=100;$("#jProgVal").textContent="100%"}};
@@ -690,10 +695,10 @@ function openJob(j){
   $("#dJobTitle").innerHTML=ro?`Lavoro di ${esc(userName(utOf(j)))} <span class="hint">(solo consultazione)</span>`:j?"Modifica lavoro":"Nuovo lavoro";
   $("#jDesc").value=j?.descrizione||"";$("#jDue").value=j?.consegna||"";$("#jStato").value=j?.stato??0;
   $("#jProg").value=j?.avanzamento??0;$("#jProgVal").textContent=($("#jProg").value)+"%";
-  $("#jImp").value=j?.importo??"";$("#jPaid").value=j?.incassato??"";$("#jPayDate").value=j?.dataPagamento||"";
+  $("#jOm").checked=!!j?.omaggio;$("#jImp").value=j?.importo??"";$("#jPaid").value=j?.incassato??"";$("#jPayDate").value=j?.dataPagamento||"";
   $("#jTerm").value=j?.modalita||"";$("#jInv").value=j?.dataFattura||"";$("#jNum").value=j?.numFattura||"";$("#jPrev").value=j?.numPreventivo||"";
   $("#jScad").dataset.manual=j?.scadenza?"1":"";$("#jScad").value=j?.scadenza||"";updScad();$("#jNote").value=j?.note||"";
-  $("#btnDelJob").style.visibility=j?"visible":"hidden";$("#btnJobNote").style.display=j?"":"none";$("#newCli").classList.remove("on");updPagLabel();
+  $("#btnDelJob").style.visibility=j?"visible":"hidden";$("#btnJobNote").style.display=j?"":"none";$("#newCli").classList.remove("on");updOm();
   $("#dJob").showModal();
 }
 $("#btnNewJob").onclick=()=>openJob();
@@ -704,7 +709,7 @@ $("#formJob").onsubmit=e=>{
   Object.assign(j,{cliente:$("#jCli").value,descrizione:$("#jDesc").value.trim(),consegna:$("#jDue").value,stato:+$("#jStato").value,
     avanzamento:+$("#jProg").value,importo:$("#jImp").value===""?"":+$("#jImp").value,incassato:$("#jPaid").value===""?"":+$("#jPaid").value,
     dataPagamento:$("#jPayDate").value,modalita:$("#jTerm").value,dataFattura:$("#jInv").value,numFattura:$("#jNum").value.trim(),numPreventivo:$("#jPrev").value.trim(),
-    scadenza:$("#jScad").dataset.manual?$("#jScad").value:"",note:$("#jNote").value});
+    scadenza:$("#jScad").dataset.manual?$("#jScad").value:"",note:$("#jNote").value,omaggio:$("#jOm").checked});
   touch(j);delete db.eliminati[j.id];
   save();$("#dJob").close();render();
 };
@@ -720,7 +725,7 @@ $("#btnSaveCliInline").onclick=addCliInline;
 $("#newCliName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addCliInline()}};
 
 /* ---------- Archivio (lavori consegnati e pagati) ---------- */
-const isArch=j=>j.stato==3&&pagStato(j)===2;
+const isArch=j=>j.stato==3&&pagStato(j)>=2;
 const archYear=j=>{const d=j.dataPagamento||j.consegna||j.creato||"";return{y:d?d.slice(0,4):"Senza data",approx:!j.dataPagamento}};
 let archOpen={};
 function renderArchive(){
@@ -729,7 +734,7 @@ function renderArchive(){
   const q=$("#qa").value.toLowerCase(),scope=sel.value;
   const list=db.lavori.filter(j=>isArch(j)&&(!scope||utOf(j)===scope)&&(!q||(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")).toLowerCase().includes(q)));
   if(!list.length){$("#archWrap").innerHTML='<div class="empty">'+(q?'Nessun lavoro archiviato corrisponde alla ricerca.':'Archivio vuoto. I lavori arrivano qui quando sono <b>Consegnati</b> e <b>Pagati</b>.')+'</div>';return}
-  const tot=a=>a.reduce((s,j)=>s+(+j.importo||0),0);
+  const tot=a=>a.reduce((s,j)=>s+impOf(j),0);
   const money=a=>{const t=tot(a);return `${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small>`};
   const byCli=new Map();list.forEach(j=>{const k=j.cliente||"";if(!byCli.has(k))byCli.set(k,[]);byCli.get(k).push(j)});
   const clis=[...byCli.entries()].sort((a,b)=>cliName(a[0]).localeCompare(cliName(b[0])));
@@ -743,7 +748,7 @@ function renderArchive(){
       return `<details class="ayr" data-k="${yk}"${openAll||archOpen[yk]?" open":""}><summary><b>${esc(y)}</b><span class="hint">${ys.length} lavor${ys.length===1?"o":"i"}</span><span class="atot">${money(ys)}</span></summary>
       <table><thead><tr><th>Lavoro</th><th>Consegna</th><th>Pagato il</th><th style="text-align:right">Importo</th><th>Note</th></tr></thead><tbody>
       ${ys.map(j=>`<tr class="row" data-id="${j.id}"><td><b>${esc(j.descrizione)}</b>${!scope?`<div class="owner">${avatar(utOf(j),1)} ${esc(userName(utOf(j)))}</div>`:""}</td><td>${fmtD(j.consegna)}</td>
-        <td>${j.dataPagamento?fmtD(j.dataPagamento):'<span class="hint">—</span>'}</td><td class="num">${eur(j.importo)}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td><div class="note">${esc(j.note)}</div></td></tr>`).join("")}
+        <td>${j.dataPagamento?fmtD(j.dataPagamento):'<span class="hint">—</span>'}</td><td class="num">${j.omaggio?'<span class="pill p3">🎁 Omaggio</span>':eur(j.importo)}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td><div class="note">${esc(j.note)}</div></td></tr>`).join("")}
       </tbody></table></details>`}).join("")}</details>`}).join("");
   const w=$("#archWrap");
   w.querySelectorAll("details").forEach(d=>d.ontoggle=()=>{if(!openAll)archOpen[d.dataset.k]=d.open});
@@ -900,7 +905,7 @@ async function savePdf(name,str){
 const MCOL=["#2563eb","#db2777","#16a34a","#9333ea","#ca8a04","#0891b2","#dc2626","#0d9488","#ea580c","#4f46e5","#65a30d","#be123c"]; // gen…dic, un colore acceso per mese
 const payKey=j=>(j.dataPagamento||scadOf(j)||"").slice(0,7); // mese del pagamento (se manca: scadenza prevista)
 const monthLbl=k=>{if(!k)return "Senza data di pagamento";const s=new Date(k+"-15T12:00").toLocaleDateString("it-IT",{month:"long",year:"numeric"});return s[0].toUpperCase()+s.slice(1)};
-const payAll=()=>db.lavori.filter(j=>utOf(j)===me&&+j.stato>=2); // solo i miei, Completati o Consegnati
+const payAll=()=>db.lavori.filter(j=>utOf(j)===me&&+j.stato>=2&&!j.omaggio); // solo i miei, Completati o Consegnati
 const paySort=(a,b)=>(payKey(a)||"9999").localeCompare(payKey(b)||"9999")||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||"");
 let paySel=new Set(),payVis=[];
 const paySelected=()=>payAll().filter(j=>paySel.has(j.id)).sort(paySort);
@@ -967,7 +972,7 @@ function renderClients(){
   if(!db.clienti.length){$("#clientsWrap").innerHTML='<div class="empty">Nessun cliente. Aggiungili qui o direttamente quando crei un lavoro.</div>';return}
   $("#clientsWrap").innerHTML=`<table><thead><tr><th>Nome</th><th>Telefono</th><th>Email</th><th>Indirizzo / P.IVA</th><th>I miei lavori</th><th style="text-align:right">Mio da incassare</th><th>Note</th></tr></thead><tbody>${list.map(c=>{
     const js=db.lavori.filter(j=>j.cliente===c.id&&utOf(j)===me),att=js.filter(j=>j.stato!=3).length;
-    const due=js.reduce((s,j)=>s+Math.max(0,(+j.importo||0)-(+j.incassato||0)),0);
+    const due=js.reduce((s,j)=>s+Math.max(0,impOf(j)-(+j.incassato||0)),0);
     return `<tr class="row" data-id="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.tel)}</td><td>${esc(c.mail)}</td><td>${esc(c.addr)}</td>
     <td>${js.length}${att?` <span class="hint">(${att} aperti)</span>`:""}</td><td class="num">${due?eur(due):""}</td><td><div class="note">${esc(c.note)}</div></td></tr>`}).join("")}</tbody></table>`;
   $("#clientsWrap").querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>openCli(db.clienti.find(c=>c.id===tr.dataset.id)));

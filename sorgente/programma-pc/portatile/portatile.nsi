@@ -7,14 +7,14 @@ Icon "icon.ico"
 RequestExecutionLevel user
 SilentInstall silent
 SetCompressor /SOLID lzma
-VIProductVersion "1.7.2.0"
+VIProductVersion "1.8.0.0"
 VIAddVersionKey "ProductName" "Gestione Lavori"
 VIAddVersionKey "FileDescription" "Gestione Lavori"
-VIAddVersionKey "FileVersion" "1.7.2"
+VIAddVersionKey "FileVersion" "1.8.0"
 VIAddVersionKey "CompanyName" "Jacopo"
 VIAddVersionKey "LegalCopyright" "Jacopo"
 Section
-  !define VER "1.7.2"
+  !define VER "1.8.0"
   SetOutPath "$LOCALAPPDATA\Gestione Lavori\app-${VER}"
   SetOverwrite try
   File "WebView2Loader.dll"
