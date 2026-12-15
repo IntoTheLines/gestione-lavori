@@ -1,4 +1,4 @@
 {
-  "versione": "1.8.0",
-  "note": "Lavori omaggio: nella scheda lavoro spunta \"Omaggio\". Il lavoro non risulta da pagare, non conta in Da incassare/netto né in Pagamenti, e una volta consegnato va in Archivio."
+  "versione": "1.9.0",
+  "note": "Pagamenti: spunta \"Pagato\" sul mese o sul singolo lavoro e il lavoro va in Archivio. Soci del cliente (es. F2 fotografia: Marco e Luca): si scelgono nella scheda lavoro e il PDF dei pagamenti è diviso per socio."
 }

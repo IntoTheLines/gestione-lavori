@@ -216,9 +216,12 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .pvm{display:none}@media (max-width:900px){.pvm{display:block}}
 .pck{width:19px;height:19px;min-height:0!important;margin:0;accent-color:var(--acc);cursor:pointer;vertical-align:middle}
 #paySelInfo{font-weight:600}
+.soc{display:inline-block;padding:0 7px;border-radius:9px;background:#e0e7ff;color:#3730a3;font-weight:600;font-size:11px;line-height:17px;vertical-align:1px}
+.pdone{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#166534;background:#dcfce7;border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.pdone input{accent-color:#16a34a}.pgrp td.pd{text-align:center}.pgrp th:nth-child(8){width:78px;text-align:center}.pgh .late{color:var(--red);font-size:12px;font-weight:600}
 @media (max-width:900px){.tabs button[data-tab=pagamenti]::before{content:"💶"}
   .pgrp th:nth-child(3),.pgrp td:nth-child(3),.pgrp th:nth-child(4),.pgrp td:nth-child(4),.pgrp th:nth-child(6),.pgrp td:nth-child(6){display:none}
-  .pgrp th,.pgrp td{padding:8px 6px}.pgrp th:nth-child(5){width:28%}.pgrp th:nth-child(7){width:30%}
+  .pgrp th,.pgrp td{padding:8px 6px}.pgrp th:nth-child(5){width:26%}.pgrp th:nth-child(7){width:27%}.pgrp th:nth-child(8){width:50px;font-size:0}.pgrp th:nth-child(8)::after{content:"✔";font-size:13px}.pgh{flex-wrap:wrap;gap:6px 8px}.pgh .pdone{padding:3px 7px}
   #payBar .spacer{display:none}#payBar .b{flex:1 1 calc(50% - 4px)}#payBar #qp{flex:1 1 100%}#payBar select{flex:1 1 100%}#paySelInfo{flex:1 1 100%}}
 /* ----- Calendario a timeline ----- */
 .calbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -300,6 +303,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
     <div class="bar" id="payBar">
       <input id="qp" placeholder="Cerca…" style="min-width:200px">
       <select id="payY" title="Anno del pagamento"></select>
+      <select id="paySoc" title="Socio" hidden></select>
       <button class="b" id="payAll">☑ Seleziona tutti</button><button class="b" id="payNone">☐ Nessuno</button>
       <span id="paySelInfo" class="hint"></span>
       <div class="spacer"></div>
@@ -344,6 +348,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
         <div class="inline"><select id="jCli" required></select><button type="button" class="b" id="btnAddCliInline">+ Nuovo</button></div>
         <div id="newCli"><input id="newCliName" placeholder="Nome del nuovo cliente"><button type="button" class="b p" id="btnSaveCliInline">Aggiungi</button></div>
       </label>
+      <label class="full" id="jSocioL" style="display:none">Socio<select id="jSocio"></select></label>
       <label class="full">Descrizione del lavoro<input id="jDesc" required></label>
       <label>Data di consegna<input type="date" id="jDue"></label>
       <label>Stato<select id="jStato"></select></label>
@@ -398,6 +403,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <label>Telefono<input id="cTel"></label>
       <label>Email<input id="cMail" type="email"></label>
       <label class="full">Indirizzo / P.IVA<input id="cAddr"></label>
+      <label class="full">Soci <span class="hint" style="display:inline">uno per riga, se ognuno ha le sue fatture (es. Marco e Luca)</span><textarea id="cSoci" rows="2" placeholder="Marco&#10;Luca"></textarea></label>
       <label class="full">Note<textarea id="cNote"></textarea></label>
     </div>
     <div class="df">
@@ -449,6 +455,8 @@ const userName=id=>(db.utenti.find(u=>u.id===id)||{}).nome||"?";
 const UCOL=["#7b68ee","#e5487d","#0ea5e9","#f59e0b","#10b981","#ef4444"];
 const avatar=(id,sm)=>{const i=Math.max(0,db.utenti.findIndex(u=>u.id===id));return `<span class="av${sm?" sm":""}" style="background:${UCOL[i%UCOL.length]}">${esc(userName(id)[0]||"?")}</span>`};
 const cliName=id=>(db.clienti.find(c=>c.id===id)||{}).nome||"—";
+const cliSoci=id=>(db.clienti.find(c=>c.id===id)||{}).soci||[];
+const cliLbl=j=>cliName(j.cliente)+(j.socio?" · "+j.socio:""); // cliente + socio
 
 /* ---------- Salvataggio ---------- */
 const DEF_USERS=[{id:"u-jacopo",nome:"Jacopo",mod:0},{id:"u-stefania",nome:"Stefania",mod:0}];
@@ -563,10 +571,10 @@ function renderCal(list,own,t){
   if(!rows.length)h+=`<div class="tlh hd" style="grid-column:1/-1;justify-content:center;align-items:center">Nessun lavoro in questo mese.</div>`;
   rows.forEach((j,r)=>{const s=calStart(j),e=j.consegna||s,a=s<m0?1:+s.slice(8),b=e>m1?nd:+e.slice(8),row=r+2;
     const late=j.stato!=3&&j.consegna&&j.consegna<t;
-    h+=`<div class="tlh" data-id="${j.id}" style="grid-row:${row}"><b>${esc(j.descrizione)}</b><span class="hint">${esc(cliName(j.cliente))}${j.consegna?" · 📅 "+fmtD(j.consegna):""}</span></div>`;
+    h+=`<div class="tlh" data-id="${j.id}" style="grid-row:${row}"><b>${esc(j.descrizione)}</b><span class="hint">${esc(cliLbl(j))}${j.consegna?" · 📅 "+fmtD(j.consegna):""}</span></div>`;
     h+=days.map(d=>`<div class="tlc${we(d)?" we":""}${isT(d)?" td":""}" style="grid-row:${row};grid-column:${d+1}"></div>`).join("");
     h+=`<button type="button" class="tlb${s<m0?" cl":""}${e>m1?" cr":""}${late?" late":""}" data-id="${j.id}" style="grid-row:${row};grid-column:${a+1}/${b+2};background:${COL[+j.stato||0]}"
-      title="${esc(j.descrizione)} · ${esc(cliName(j.cliente))}${j.creato?" · inserito il "+fmtD(j.creato):""}${j.consegna?" · consegna "+fmtD(j.consegna):""}">${s<m0?"◀ ":""}${esc(j.descrizione)}${e>m1?" ▶":""}</button>`});
+      title="${esc(j.descrizione)} · ${esc(cliLbl(j))}${j.creato?" · inserito il "+fmtD(j.creato):""}${j.consegna?" · consegna "+fmtD(j.consegna):""}">${s<m0?"◀ ":""}${esc(j.descrizione)}${e>m1?" ▶":""}</button>`});
   h+=`</div></div><div class="tlleg">${STATI.map((s,i)=>`<span><i style="background:${COL[i]}"></i>${s}</span>`).join("")}<span><i style="background:#fff;box-shadow:0 0 0 2px var(--red)"></i>In ritardo</span>${nod?`<span>${nod} lavor${nod===1?"o":"i"} senza date non mostrat${nod===1?"o":"i"}</span>`:""}</div>`;
   const w=$("#jobsWrap");w.innerHTML=h;
   w.querySelectorAll("[data-id]").forEach(el=>el.onclick=()=>openJob(db.lavori.find(x=>x.id===el.dataset.id)));
@@ -583,7 +591,7 @@ function renderJobs(){
     if(fc&&j.cliente!==fc)return false;
     if(fs==="attivi"?j.stato==3:(fs!==""&&j.stato!=fs))return false;
     const ps=pagStato(j);if(fp==="aperti"?(ps>=2||ps===-1):(fp!==""&&ps!=fp))return false;
-    if(q&&!(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")+" "+(j.numPreventivo||"")).toLowerCase().includes(q))return false;
+    if(q&&!(j.descrizione+" "+cliLbl(j)+" "+(j.note||"")+" "+(j.numFattura||"")+" "+(j.numPreventivo||"")).toLowerCase().includes(q))return false;
     return true});
   const val={prev:j=>(j.numPreventivo||"￿").toLowerCase(),cliente:j=>cliName(j.cliente).toLowerCase(),descrizione:j=>j.descrizione.toLowerCase(),due:j=>j.consegna||"9999",stato:j=>+j.stato,prog:j=>+j.avanzamento,imp:j=>+j.importo||0,pag:j=>pagStato(j),scad:j=>pagStato(j)>=2?"9999":(scadOf(j)||"9998")};
   list.sort((a,b)=>{const x=val[sortKey](a),y=val[sortKey](b);return (x>y?1:x<y?-1:0)*sortDir});
@@ -630,7 +638,7 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=`<div class="board">${groups.map(g=>`<div class="col" data-st="${g.i}">
       <div class="colh"><span class="dot" style="background:${COL[g.i]}"></span>${g.s}<span class="cnt">${g.items.length}</span></div>
       ${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" draggable="${!team}" data-id="${j.id}">
-        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliLbl(j))}</div>
         <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}</span>`:""}${j.importo&&!j.omaggio?`<span>${eur(j.importo)}</span>`:""}</div>
         ${pagStato(j)>=0&&pagStato(j)<3&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div></div>`}).join("")}
@@ -646,7 +654,7 @@ function renderJobs(){
     $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp mgrp${collapsed[g.i]?" closed":""}">
       <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
       <div class="mgrid">${g.items.map(j=>{const dc=dueCls(j);return `<div class="card" style="--c:${COL[g.i]}" data-id="${j.id}">
-        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliName(j.cliente))}</div>
+        <div class="ct">${j.numPreventivo?`<span class="hint" style="font-weight:400">Prev. ${esc(j.numPreventivo)} · </span>`:""}${omT(j)}${esc(j.descrizione)}</div>${own(j)}<div class="hint">${esc(cliLbl(j))}</div>
         <div class="cm">${j.consegna?`<span class="${dc}">📅 ${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</span>`:"<span></span>"}${j.importo&&!j.omaggio?`<b>${eur(j.importo)}${j.numFattura?` <span class="hint" style="font-weight:400">· Fatt. ${esc(j.numFattura)}</span>`:""}</b>`:""}</div>
         ${pagStato(j)>=0&&pagStato(j)<3&&(scadOf(j)||j.dataPagamento)?`<div class="cm"><span class="hint">💶 ${pagStato(j)===2?"Pagato":"Scadenza"}</span><span>${payDateHtml(j)}</span></div>`:""}
         <div class="cm"><span><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</span>${pagHtml(j)}</div>
@@ -661,7 +669,7 @@ function renderJobs(){
   $("#jobsWrap").innerHTML=groups.map(g=>`<div class="grp${collapsed[g.i]?" closed":""}">
     <div class="grph" data-st="${g.i}"><span class="caret">▾</span><span class="gtag" style="background:${COL[g.i]}">${g.s.toUpperCase()}</span><span class="cnt">${g.items.length}</span></div>
     <table><thead>${head}</thead><tbody>${g.items.map(j=>{const dc=dueCls(j);
-      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td>${esc(j.numPreventivo||"")}</td><td><b>${omT(j)}${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliName(j.cliente))}</td>
+      return `<tr class="row" data-id="${j.id}" style="box-shadow:inset 3px 0 ${COL[g.i]}"><td>${esc(j.numPreventivo||"")}</td><td><b>${omT(j)}${esc(j.descrizione)}</b>${own(j)}</td><td>${esc(cliLbl(j))}</td>
       <td class="${dc}">${fmtD(j.consegna)}${dc==="late"?" ⚠":""}</td>
       <td><span class="prog"><i style="width:${+j.avanzamento||0}%"></i></span>${+j.avanzamento||0}%</td>
       <td class="num">${j.importo&&!j.omaggio?eur(j.importo):""}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td>${pagHtml(j)}</td><td>${payDateHtml(j)}</td>
@@ -687,6 +695,10 @@ function updPagLabel(){const ps=pagStato({importo:$("#jImp").value,incassato:$("
 $("#jImp").oninput=$("#jPaid").oninput=updPagLabel;
 $("#jProg").oninput=()=>$("#jProgVal").textContent=$("#jProg").value+"%";
 $("#jStato").onchange=()=>{if($("#jStato").value>=2&&+$("#jProg").value<100){$("#jProg").value=100;$("#jProgVal").textContent="100%"}};
+function updSoci(v){const s=cliSoci($("#jCli").value),o=[...s];if(v&&!o.includes(v))o.push(v);
+  $("#jSocio").innerHTML='<option value="">— scegli socio —</option>'+o.map(x=>`<option>${esc(x)}</option>`).join("");$("#jSocio").value=v||"";
+  $("#jSocioL").style.display=o.length?"":"none";$("#jSocio").required=s.length>0}
+$("#jCli").addEventListener("change",()=>updSoci(""));
 function openJob(j){
   editJob=j||null;fillCliSelects(j?.cliente);
   const ro=!!j&&utOf(j)!==me;
@@ -698,7 +710,7 @@ function openJob(j){
   $("#jOm").checked=!!j?.omaggio;$("#jImp").value=j?.importo??"";$("#jPaid").value=j?.incassato??"";$("#jPayDate").value=j?.dataPagamento||"";
   $("#jTerm").value=j?.modalita||"";$("#jInv").value=j?.dataFattura||"";$("#jNum").value=j?.numFattura||"";$("#jPrev").value=j?.numPreventivo||"";
   $("#jScad").dataset.manual=j?.scadenza?"1":"";$("#jScad").value=j?.scadenza||"";updScad();$("#jNote").value=j?.note||"";
-  $("#btnDelJob").style.visibility=j?"visible":"hidden";$("#btnJobNote").style.display=j?"":"none";$("#newCli").classList.remove("on");updOm();
+  $("#btnDelJob").style.visibility=j?"visible":"hidden";$("#btnJobNote").style.display=j?"":"none";$("#newCli").classList.remove("on");updSoci(j?.socio||"");updOm();
   $("#dJob").showModal();
 }
 $("#btnNewJob").onclick=()=>openJob();
@@ -708,7 +720,7 @@ $("#formJob").onsubmit=e=>{
   if(!j){j=editJob||{id:uid(),creato:today(),utente:me};db.lavori.push(j)}
   Object.assign(j,{cliente:$("#jCli").value,descrizione:$("#jDesc").value.trim(),consegna:$("#jDue").value,stato:+$("#jStato").value,
     avanzamento:+$("#jProg").value,importo:$("#jImp").value===""?"":+$("#jImp").value,incassato:$("#jPaid").value===""?"":+$("#jPaid").value,
-    dataPagamento:$("#jPayDate").value,modalita:$("#jTerm").value,dataFattura:$("#jInv").value,numFattura:$("#jNum").value.trim(),numPreventivo:$("#jPrev").value.trim(),
+    dataPagamento:$("#jPayDate").value,modalita:$("#jTerm").value,dataFattura:$("#jInv").value,numFattura:$("#jNum").value.trim(),numPreventivo:$("#jPrev").value.trim(),socio:$("#jSocioL").style.display==="none"?"":$("#jSocio").value,
     scadenza:$("#jScad").dataset.manual?$("#jScad").value:"",note:$("#jNote").value,omaggio:$("#jOm").checked});
   touch(j);delete db.eliminati[j.id];
   save();$("#dJob").close();render();
@@ -719,7 +731,7 @@ function addCliInline(){
   const n=$("#newCliName").value.trim();if(!n)return;
   let c=db.clienti.find(x=>x.nome.toLowerCase()===n.toLowerCase());
   if(!c){c=touch({id:uid(),nome:n});db.clienti.push(c);save()}
-  fillCliSelects(c.id);$("#newCliName").value="";$("#newCli").classList.remove("on");
+  fillCliSelects(c.id);updSoci("");$("#newCliName").value="";$("#newCli").classList.remove("on");
 }
 $("#btnSaveCliInline").onclick=addCliInline;
 $("#newCliName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addCliInline()}};
@@ -732,7 +744,7 @@ function renderArchive(){
   const sel=$("#aUser"),cur=sel.value||sel.dataset.v||me||"";
   sel.innerHTML='<option value="">Tutti</option>'+db.utenti.map(u=>`<option value="${u.id}">${esc(u.nome)}</option>`).join("");sel.value=cur;sel.dataset.v=cur;
   const q=$("#qa").value.toLowerCase(),scope=sel.value;
-  const list=db.lavori.filter(j=>isArch(j)&&(!scope||utOf(j)===scope)&&(!q||(j.descrizione+" "+cliName(j.cliente)+" "+(j.note||"")+" "+(j.numFattura||"")).toLowerCase().includes(q)));
+  const list=db.lavori.filter(j=>isArch(j)&&(!scope||utOf(j)===scope)&&(!q||(j.descrizione+" "+cliLbl(j)+" "+(j.note||"")+" "+(j.numFattura||"")).toLowerCase().includes(q)));
   if(!list.length){$("#archWrap").innerHTML='<div class="empty">'+(q?'Nessun lavoro archiviato corrisponde alla ricerca.':'Archivio vuoto. I lavori arrivano qui quando sono <b>Consegnati</b> e <b>Pagati</b>.')+'</div>';return}
   const tot=a=>a.reduce((s,j)=>s+impOf(j),0);
   const money=a=>{const t=tot(a);return `${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small>`};
@@ -747,7 +759,7 @@ function renderArchive(){
     ${yrs.map(([y,ys])=>{const yk=ck+"-"+y;ys.sort((a,b)=>(archYear(b).y+(b.dataPagamento||b.consegna||"")).localeCompare(archYear(a).y+(a.dataPagamento||a.consegna||"")));
       return `<details class="ayr" data-k="${yk}"${openAll||archOpen[yk]?" open":""}><summary><b>${esc(y)}</b><span class="hint">${ys.length} lavor${ys.length===1?"o":"i"}</span><span class="atot">${money(ys)}</span></summary>
       <table><thead><tr><th>Lavoro</th><th>Consegna</th><th>Pagato il</th><th style="text-align:right">Importo</th><th>Note</th></tr></thead><tbody>
-      ${ys.map(j=>`<tr class="row" data-id="${j.id}"><td><b>${esc(j.descrizione)}</b>${!scope?`<div class="owner">${avatar(utOf(j),1)} ${esc(userName(utOf(j)))}</div>`:""}</td><td>${fmtD(j.consegna)}</td>
+      ${ys.map(j=>`<tr class="row" data-id="${j.id}"><td><b>${esc(j.descrizione)}</b>${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""}${!scope?`<div class="owner">${avatar(utOf(j),1)} ${esc(userName(utOf(j)))}</div>`:""}</td><td>${fmtD(j.consegna)}</td>
         <td>${j.dataPagamento?fmtD(j.dataPagamento):'<span class="hint">—</span>'}</td><td class="num">${j.omaggio?'<span class="pill p3">🎁 Omaggio</span>':eur(j.importo)}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td><div class="note">${esc(j.note)}</div></td></tr>`).join("")}
       </tbody></table></details>`}).join("")}</details>`}).join("");
   const w=$("#archWrap");
@@ -778,7 +790,7 @@ function fillNoteSelects(cli,job){
 function fillNoteJobs(job){
   const c=$("#nCli").value;
   const js=db.lavori.filter(j=>!c||j.cliente===c).sort((a,b)=>(b.consegna||"").localeCompare(a.consegna||""));
-  $("#nJob").innerHTML='<option value="">— nessuno —</option>'+js.map(j=>`<option value="${j.id}">${esc(j.descrizione)}${c?"":" · "+esc(cliName(j.cliente))}</option>`).join("");
+  $("#nJob").innerHTML='<option value="">— nessuno —</option>'+js.map(j=>`<option value="${j.id}">${esc(j.descrizione)}${c?"":" · "+esc(cliLbl(j))}</option>`).join("");
   $("#nJob").value=js.some(j=>j.id===job)?job:""}
 $("#nCli").onchange=()=>fillNoteJobs($("#nJob").value);
 $("#nJob").onchange=()=>{const j=db.lavori.find(x=>x.id===$("#nJob").value);if(j&&!$("#nCli").value){$("#nCli").value=j.cliente||"";fillNoteJobs(j.id)}};
@@ -864,16 +876,21 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
     head()};
   const rgb=(hex,mix)=>[1,3,5].map(i=>((parseInt(hex.substr(i,2),16)/255)*(1-mix)+mix).toFixed(3)).join(" ");
   newPage(true);
-  const fz=9.5;let tot=0,inc=0,curM=null;
+  const fz=9.5;let tot=0,inc=0,curM=null,curS=null;const sTot=new Map();
   for(const j of list){
+    if(opt.soci){const sk=socKey(j);
+      if(sk!==curS){if(curS!==null)newPage(false);else if(y<130)newPage(false);curS=sk;curM=null;
+        const sub=list.filter(x=>socKey(x)===sk).reduce((s,x)=>s+(+x.importo||0),0);sTot.set(sk,sub);
+        c+=`0.22 0.25 0.32 rg ${M} ${(y-8).toFixed(1)} ${W} 26 re f\n`;
+        T(M+10,y,sk?"Socio: "+j.socio+"  ("+cliName(j.cliente)+")":"Altri lavori",12,1,"1 1 1");TR(M+W-8,y,eur(sub),12,1,"1 1 1");y-=34}}
     if(opt.months){const k=payKey(j);
-      if(k!==curM){curM=k;const sub=list.filter(x=>payKey(x)===k).reduce((s,x)=>s+(+x.importo||0),0);
+      if(k!==curM){curM=k;const sub=list.filter(x=>payKey(x)===k&&(!opt.soci||socKey(x)===curS)).reduce((s,x)=>s+(+x.importo||0),0);
         if(y<110)newPage(false);
         const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf";
         c+=`${rgb(col,.62)} rg ${M} ${(y-6).toFixed(1)} ${W} 20 re f ${rgb(col,0)} rg ${M} ${(y-6).toFixed(1)} 4 20 re f 0 g\n`;
         T(M+10,y,monthLbl(k),10,1);TR(M+W-6,y,eur(sub),10,1);y-=24}}
     const lines=pdfWrap(j.descrizione,fz,cw("Lavoro")-10,0);
-    const cl=opt.cli?pdfWrap(cliName(j.cliente),fz,cw("Cliente")-10,0):[];
+    const cl=opt.cli?pdfWrap(cliLbl(j),fz,cw("Cliente")-10,0):[];
     let nl=pdfWrap(String(j.note||"").trim(),8.5,cw("Note")-10,0).filter((l,i,a)=>l||i<a.length-1);if(nl.length>8){nl=nl.slice(0,8);nl[7]+="..."}
     const h=Math.max(lines.length,cl.length,nl.length*11/12)*12+8;
     if(y-h<70){newPage(false)}
@@ -890,8 +907,8 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
     y-=h-6;L(M,y,M+W,y);y-=14;tot+=+j.importo||0;inc+=Math.min(+j.incassato||0,+j.importo||0)}
   if(!list.length){T(M+6,y,"Nessun lavoro selezionato.",10,0,"0.42 0.45 0.5");y-=20}
   if(y<120)newPage(false);
-  y-=6;const rx=M+W-6,lx=M+W-230;
-  [["Totale",tot,1]].forEach(([k,v,b])=>{T(lx,y,k,10,b);TR(rx,y,eur(v),10,b);y-=16});
+  y-=6;const rx=M+W-6,lx=M+W-330;
+  [...[...sTot].map(([k,v])=>[k?"Totale "+k:"Totale altri lavori",v,0]),["Totale",tot,1]].forEach(([k,v,b])=>{T(lx,y,k,10,b);TR(rx,y,eur(v),10,b);y-=16});
   pages.push(c);
   return pdfBuild(pages.map((p,i)=>p+`BT /F1 8 Tf 0.5 g ${M+W/2-20} 28 Td (${pdfEsc("Pagina "+(i+1)+" di "+pages.length)}) Tj ET\n`),true)}
 async function savePdf(name,str){
@@ -905,10 +922,12 @@ async function savePdf(name,str){
 const MCOL=["#2563eb","#db2777","#16a34a","#9333ea","#ca8a04","#0891b2","#dc2626","#0d9488","#ea580c","#4f46e5","#65a30d","#be123c"]; // gen…dic, un colore acceso per mese
 const payKey=j=>(j.dataPagamento||scadOf(j)||"").slice(0,7); // mese del pagamento (se manca: scadenza prevista)
 const monthLbl=k=>{if(!k)return "Senza data di pagamento";const s=new Date(k+"-15T12:00").toLocaleDateString("it-IT",{month:"long",year:"numeric"});return s[0].toUpperCase()+s.slice(1)};
-const payAll=()=>db.lavori.filter(j=>utOf(j)===me&&+j.stato>=2&&!j.omaggio); // solo i miei, Completati o Consegnati
+const payAll=()=>db.lavori.filter(j=>utOf(j)===me&&+j.stato>=2&&!j.omaggio&&pagStato(j)!==2); // pagati -> Archivio
+const socKey=j=>j.socio?cliName(j.cliente)+" · "+j.socio:"";
+const socSort=(a,b)=>{const x=socKey(a),y=socKey(b);return x===y?0:!x?1:!y?-1:x.localeCompare(y)}; // solo i miei, Completati o Consegnati
 const paySort=(a,b)=>(payKey(a)||"9999").localeCompare(payKey(b)||"9999")||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||"");
 let paySel=new Set(),payVis=[];
-const paySelected=()=>payAll().filter(j=>paySel.has(j.id)).sort(paySort);
+const paySelected=()=>payAll().filter(j=>paySel.has(j.id)).sort((a,b)=>socSort(a,b)||paySort(a,b));
 function updPayInfo(){const s=paySelected(),t=s.reduce((a,j)=>a+(+j.importo||0),0);
   $("#paySelInfo").textContent=s.length?`${s.length} selezionat${s.length===1?"o":"i"} · ${eur(t)}`:"Spunta i lavori da esportare";
   $("#payPdf").disabled=$("#payCsv").disabled=!s.length}
@@ -917,46 +936,58 @@ function renderPay(){
   const yS=$("#payY"),yv=yS.value,yrs=[...new Set(all.map(j=>payKey(j).slice(0,4)).filter(Boolean))].sort().reverse();
   yS.innerHTML='<option value="">Tutti gli anni</option>'+yrs.map(y=>`<option value="${y}">${y}</option>`).join("")+(all.some(j=>!payKey(j))?'<option value="-">Senza data</option>':"");
   yS.value=[...yS.options].some(o=>o.value===yv)?yv:"";
+  const sS=$("#paySoc"),sv=sS.value,ss=[...new Set(all.map(socKey).filter(Boolean))].sort();
+  sS.innerHTML='<option value="">Tutti i soci</option>'+ss.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");sS.hidden=!ss.length;
+  sS.value=ss.includes(sv)?sv:"";const fs=sS.value;
   const q=$("#qp").value.toLowerCase(),fy=yS.value;
-  payVis=all.filter(j=>{const k=payKey(j);if(fy==="-"?k:(fy&&!k.startsWith(fy)))return false;
-    return !q||(j.descrizione+" "+cliName(j.cliente)+" "+(j.numPreventivo||"")+" "+(j.numFattura||"")+" "+(j.note||"")).toLowerCase().includes(q)});
+  payVis=all.filter(j=>{const k=payKey(j);if(fy==="-"?k:(fy&&!k.startsWith(fy)))return false;if(fs&&socKey(j)!==fs)return false;
+    return !q||(j.descrizione+" "+cliLbl(j)+" "+(j.numPreventivo||"")+" "+(j.numFattura||"")+" "+(j.note||"")).toLowerCase().includes(q)});
   updPayInfo();
-  if(!payVis.length){$("#payWrap").innerHTML='<div class="empty">'+(all.length?"Nessun lavoro corrisponde alla ricerca.":"Qui compaiono i tuoi lavori <b>Completati</b> e <b>Consegnati</b>, divisi per mese di pagamento.")+'</div>';return}
+  if(!payVis.length){$("#payWrap").innerHTML='<div class="empty">'+(all.length?"Nessun lavoro corrisponde alla ricerca.":"Qui compaiono i tuoi lavori <b>Completati</b> e <b>Consegnati</b> ancora da pagare, divisi per mese. Quando spunti <b>Pagato</b> il lavoro va in Archivio.")+'</div>';return}
   const by=new Map();payVis.forEach(j=>{const k=payKey(j);if(!by.has(k))by.set(k,[]);by.get(k).push(j)});
   const cm=today().slice(0,7),rk=k=>!k?[3,""]:k===cm?[0,""]:k>cm?[1,k]:[2,String(999999-+k.replace("-",""))];
   const ks=[...by.keys()].sort((a,b)=>{const x=rk(a),y=rk(b);return x[0]-y[0]||x[1].localeCompare(y[1])});
   const dt=j=>j.dataPagamento?fmtD(j.dataPagamento):scadOf(j)?`<span class="hint">scad.</span> ${fmtD(scadOf(j))}`:'<span class="hint">—</span>';
-  $("#payWrap").innerHTML=ks.map(k=>{const js=by.get(k).sort((a,b)=>(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||""));
+  $("#payWrap").innerHTML=ks.map(k=>{const js=by.get(k).sort((a,b)=>socSort(a,b)||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||""));
     const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf",t=js.reduce((s,j)=>s+(+j.importo||0),0),n=js.filter(j=>paySel.has(j.id)).length;
     return `<div class="pgrp" style="--mc:${col};--mb:${col}24"><div class="pgh" data-g="${k}"><input type="checkbox" class="pck" data-g="${k}"${n&&n===js.length?" checked":""}${n&&n<js.length?" data-ind=1":""}>
-      <b>${esc(monthLbl(k))}</b><span class="cnt">${js.length} lavor${js.length===1?"o":"i"}</span><span class="atot">${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small></span></div>
-      <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° preventivo</th><th>Consegna</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th></tr></thead><tbody>
+      <b>${esc(monthLbl(k))}</b><span class="cnt">${js.length} lavor${js.length===1?"o":"i"}</span>${k&&k<cm?'<span class="late">⚠ scaduto</span>':""}<label class="pdone" title="Segna come pagati tutti i lavori di questo mese"><input type="checkbox" class="pdk" data-g="${k}"><span class="t">Pagato</span></label><span class="atot">${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small></span></div>
+      <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° preventivo</th><th>Consegna</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th><th>Pagato</th></tr></thead><tbody>
       ${js.map(j=>{const ps=pagStato(j),on=paySel.has(j.id);return `<tr class="row${on?" sel":""}" data-id="${j.id}"><td class="pc"><input type="checkbox" class="pck" data-id="${j.id}"${on?" checked":""}></td>
-        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente))}</div>${j.numPreventivo?`<div class="hint pvm">Prev. ${esc(j.numPreventivo)}</div>`:""}${j.consegna?`<div class="hint pvm">Consegna ${fmtD(j.consegna)}</div>`:""}</td><td>${esc(j.numPreventivo||"")}</td><td>${j.consegna?fmtD(j.consegna):'<span class="hint">—</span>'}</td><td>${dt(j)}</td>
-        <td>${ps>=0?`<span class="pill p${ps}">${PAG[ps]}</span>`:""}</td><td class="num">${eur(j.importo)}</td></tr>`}).join("")}
+        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente||""))}${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""}</div>${j.numPreventivo?`<div class="hint pvm">Prev. ${esc(j.numPreventivo)}</div>`:""}${j.consegna?`<div class="hint pvm">Consegna ${fmtD(j.consegna)}</div>`:""}</td><td>${esc(j.numPreventivo||"")}</td><td>${j.consegna?fmtD(j.consegna):'<span class="hint">—</span>'}</td><td>${dt(j)}</td>
+        <td>${ps>=0?`<span class="pill p${ps}">${PAG[ps]}</span>`:""}</td><td class="num">${eur(j.importo)}</td><td class="pd"><label class="pdone" title="Segna come pagato"><input type="checkbox" class="pdk" data-id="${j.id}"></label></td></tr>`}).join("")}
       </tbody></table></div>`}).join("");
   const w=$("#payWrap");w.querySelectorAll("input[data-ind]").forEach(i=>i.indeterminate=true);
 }
+function markPaid(js){
+  const ok=js.filter(j=>+j.importo>0),no=js.length-ok.length;
+  if(!ok.length){alert("Per segnarlo come pagato serve l'importo: aprilo e scrivi l'importo totale.");return}
+  const t=ok.reduce((s,j)=>s+(+j.importo||0),0);
+  if(!confirm((ok.length===1?`Segnare come pagato "${ok[0].descrizione}"`:`Segnare come pagati ${ok.length} lavori`)+` (${eur(t)})?\n\nSpariranno da Pagamenti e andranno in Archivio (da lì puoi riaprirli e correggere).`+(no?`\n\n${no} lavor${no===1?"o":"i"} senza importo rest${no===1?"a":"ano"} qui.`:"")))return;
+  ok.forEach(j=>{j.incassato=+j.importo;if(!j.dataPagamento)j.dataPagamento=today();if(+j.stato<3)j.stato=3;j.avanzamento=100;paySel.delete(j.id);touch(j)});
+  save();render()}
 $("#payWrap").addEventListener("click",e=>{
+  const pd=e.target.closest(".pdone");if(pd){e.preventDefault();e.stopPropagation();const i=pd.querySelector("input");
+    markPaid(i.dataset.id?payVis.filter(j=>j.id===i.dataset.id):payVis.filter(j=>payKey(j)===i.dataset.g));return}
   const g=e.target.closest(".pgh"),pc=e.target.closest("td.pc"),tr=e.target.closest("tr.row");
   if(g){const js=payVis.filter(j=>payKey(j)===g.dataset.g),on=!js.every(j=>paySel.has(j.id));js.forEach(j=>on?paySel.add(j.id):paySel.delete(j.id));renderPay();return}
   if(pc&&tr){paySel.has(tr.dataset.id)?paySel.delete(tr.dataset.id):paySel.add(tr.dataset.id);renderPay();return}
   if(tr)openJob(db.lavori.find(j=>j.id===tr.dataset.id))});
-$("#qp").addEventListener("input",renderPay);$("#payY").addEventListener("input",renderPay);
+$("#qp").addEventListener("input",renderPay);$("#paySoc").addEventListener("input",renderPay);$("#payY").addEventListener("input",renderPay);
 $("#payAll").onclick=()=>{payVis.forEach(j=>paySel.add(j.id));renderPay()};
 $("#payNone").onclick=()=>{paySel.clear();renderPay()};
 function payExportInfo(list){const cs=[...new Set(list.map(j=>j.cliente))],ms=[...new Set(list.map(payKey))].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b));
   const lb=ms.map(k=>k?monthLbl(k).toLowerCase():"senza data");
   const sub="Pagamenti "+(ms.length===1?(ms[0]?"di "+lb[0]:"senza data"):ms.length<=3?"di "+lb.join(", "):"da "+lb[0]+" a "+lb.filter(x=>x!=="senza data").pop());
-  const one=cs.length===1?cliName(cs[0]):"";
+  const ss=[...new Set(list.map(j=>j.socio||""))],one=cs.length===1?cliName(cs[0])+(ss.length===1&&ss[0]?" - "+ss[0]:""):"";
   return {title:one||"Riepilogo pagamenti",sub,cli:!one,name:("Pagamenti "+(one?one+" ":"")+today()).replace(/[\\/:*?"<>|]+/g,"-")}}
 $("#payPdf").onclick=async()=>{const list=paySelected();if(!list.length)return;const o=payExportInfo(list);
-  try{await savePdf(o.name+".pdf",pdfLavori(list,{title:o.title,sub:o.sub,cli:o.cli,months:true}))}catch(err){alert("PDF non salvato: "+(err.message||err))}};
+  try{await savePdf(o.name+".pdf",pdfLavori(list,{title:o.title,sub:o.sub,cli:o.cli,months:true,soci:list.some(j=>j.socio)}))}catch(err){alert("PDF non salvato: "+(err.message||err))}};
 $("#payCsv").onclick=async()=>{const list=paySelected();if(!list.length)return;const nm=payExportInfo(list).name+".csv";
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const num=v=>v===""||v==null?"":String(v).replace(".",",");
-  const rows=[["Mese pagamento","Lavoro","Cliente","N° preventivo","Data consegna","Scadenza pagamento","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
-    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",scadOf(j)?fmtD(scadOf(j)):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
+  const rows=[["Mese pagamento","Lavoro","Cliente","Socio","N° preventivo","Data consegna","Scadenza pagamento","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
+    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.socio||""),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",scadOf(j)?fmtD(scadOf(j)):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
   const str="﻿"+rows.join("\r\n")+"\r\n";
   try{if(window.desktop&&desktop.pick){const p=await desktop.pick("csv",nm);if(!p)return;await desktop.write(p,str);if(desktop.open&&confirm("File salvato in:\n"+p+"\n\nAprirlo in Excel adesso?"))desktop.open(p);return}
     const blob=new Blob([str],{type:"text/csv;charset=utf-8"});const file=new File([blob],nm,{type:"text/csv"});
@@ -973,21 +1004,21 @@ function renderClients(){
   $("#clientsWrap").innerHTML=`<table><thead><tr><th>Nome</th><th>Telefono</th><th>Email</th><th>Indirizzo / P.IVA</th><th>I miei lavori</th><th style="text-align:right">Mio da incassare</th><th>Note</th></tr></thead><tbody>${list.map(c=>{
     const js=db.lavori.filter(j=>j.cliente===c.id&&utOf(j)===me),att=js.filter(j=>j.stato!=3).length;
     const due=js.reduce((s,j)=>s+Math.max(0,impOf(j)-(+j.incassato||0)),0);
-    return `<tr class="row" data-id="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.tel)}</td><td>${esc(c.mail)}</td><td>${esc(c.addr)}</td>
+    return `<tr class="row" data-id="${c.id}"><td><b>${esc(c.nome)}</b>${c.soci?.length?`<div class="hint">Soci: ${esc(c.soci.join(", "))}</div>`:""}</td><td>${esc(c.tel)}</td><td>${esc(c.mail)}</td><td>${esc(c.addr)}</td>
     <td>${js.length}${att?` <span class="hint">(${att} aperti)</span>`:""}</td><td class="num">${due?eur(due):""}</td><td><div class="note">${esc(c.note)}</div></td></tr>`}).join("")}</tbody></table>`;
   $("#clientsWrap").querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>openCli(db.clienti.find(c=>c.id===tr.dataset.id)));
 }
 $("#qc").addEventListener("input",renderClients);
 function openCli(c){
   editCli=c||null;$("#dCliTitle").textContent=c?"Modifica cliente":"Nuovo cliente";
-  $("#cNome").value=c?.nome||"";$("#cTel").value=c?.tel||"";$("#cMail").value=c?.mail||"";$("#cAddr").value=c?.addr||"";$("#cNote").value=c?.note||"";
+  $("#cNome").value=c?.nome||"";$("#cTel").value=c?.tel||"";$("#cMail").value=c?.mail||"";$("#cAddr").value=c?.addr||"";$("#cSoci").value=(c?.soci||[]).join("\n");$("#cNote").value=c?.note||"";
   $("#btnDelCli").style.visibility=c?"visible":"hidden";$("#dCli").showModal();
 }
 $("#btnNewCli").onclick=()=>openCli();
 $("#formCli").onsubmit=e=>{
   e.preventDefault();let c=editCli?db.clienti.find(x=>x.id===editCli.id):null;
   if(!c){c=editCli||{id:uid()};db.clienti.push(c)}
-  Object.assign(c,{nome:$("#cNome").value.trim(),tel:$("#cTel").value.trim(),mail:$("#cMail").value.trim(),addr:$("#cAddr").value.trim(),note:$("#cNote").value});
+  Object.assign(c,{nome:$("#cNome").value.trim(),tel:$("#cTel").value.trim(),mail:$("#cMail").value.trim(),addr:$("#cAddr").value.trim(),soci:[...new Set($("#cSoci").value.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean))],note:$("#cNote").value});
   touch(c);delete db.eliminati[c.id];save();$("#dCli").close();render();
 };
 $("#btnDelCli").onclick=()=>{
