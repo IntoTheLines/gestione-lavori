@@ -100,7 +100,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .acli>summary b{font-size:15px}.atot{margin-left:auto;text-align:right;font-weight:600}.atot small{display:block;font-weight:400;font-size:11px;color:#16a34a}
 .ayr{margin:0 14px 10px 30px;border-left:3px solid var(--acc);background:var(--bg,#f7f7fb);border-radius:6px}
 .ayr>summary{padding:7px 12px}.ayr table{margin:0 0 6px}
-.ayr th:nth-child(1){width:40%}
+.ayr th:nth-child(1){width:40px}.ayr th:nth-child(2){width:40%}
 #btnCloud.ok{color:var(--green)}#btnCloud.ko{color:var(--red)}
 
 /* ===== Telefono e Fold (fino a 900px) ===== */
@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
   /* clienti e archivio: solo le colonne utili */
   #clientsWrap th:nth-child(3),#clientsWrap td:nth-child(3),#clientsWrap th:nth-child(4),#clientsWrap td:nth-child(4),#clientsWrap th:nth-child(7),#clientsWrap td:nth-child(7){display:none}
   .ayr{margin:0 8px 8px 12px}
-  .ayr th:nth-child(5),.ayr td:nth-child(5){display:none}
+  .ayr th:nth-child(6),.ayr td:nth-child(6){display:none}
   .ayr th,.ayr td{padding:7px 6px;font-size:13px}
   .acli>summary{flex-wrap:wrap;padding:10px 12px}
   #archWrap .hint{font-size:12px}
@@ -215,7 +215,8 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .pgrp tr.sel td{background:var(--mb)}
 .pvm{display:none}@media (max-width:900px){.pvm{display:block}}
 .pck{width:19px;height:19px;min-height:0!important;margin:0;accent-color:var(--acc);cursor:pointer;vertical-align:middle}
-#paySelInfo{font-weight:600}
+#paySelInfo,#archSelInfo{font-weight:600}
+tr.fgr td{background:#fff7ed;border-top:1px solid #fed7aa;font-size:13px;cursor:pointer}tr.fgr .fn{color:#9a3412;font-weight:700}tr.fgr:hover td{background:#ffedd5}.ayr th.pc,.ayr td.pc{width:40px;text-align:center;cursor:pointer;padding-left:6px;padding-right:6px}
 .soc{display:inline-block;padding:0 7px;border-radius:9px;background:#e0e7ff;color:#3730a3;font-weight:600;font-size:11px;line-height:17px;vertical-align:1px}
 .pdone{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#166534;background:#dcfce7;border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
 .pdone input{accent-color:#16a34a}.pgrp td.pd{text-align:center}.pgrp th:nth-child(8){width:78px;text-align:center}.pgh .late{color:var(--red);font-size:12px;font-weight:600}
@@ -307,7 +308,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <button class="b" id="payAll">☑ Seleziona tutti</button><button class="b" id="payNone">☐ Nessuno</button>
       <span id="paySelInfo" class="hint"></span>
       <div class="spacer"></div>
-      <button class="b" id="payCsv">📊 Excel</button><button class="b p" id="payPdf">📄 Esporta PDF</button>
+      <button class="b" id="payFatt" title="Dai lo stesso N° fattura ai lavori spuntati">🧾 Fattura</button><button class="b" id="payCsv">📊 Excel</button><button class="b p" id="payPdf">📄 Esporta PDF</button>
     </div>
     <div id="payWrap"></div>
   </section>
@@ -317,6 +318,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
       <select id="aUser" title="Di chi vuoi vedere l'archivio"></select>
       <input id="qa" placeholder="Cerca nell'archivio…" style="min-width:220px">
       <button class="b" id="aOpenAll">Apri tutto</button><button class="b" id="aCloseAll">Chiudi tutto</button>
+      <span id="archSelInfo" class="hint"></span><button class="b" id="archFatt" title="Dai lo stesso N° fattura ai lavori spuntati">🧾 Fattura ai selezionati</button><button class="b" id="archNone">☐ Nessuno</button>
       <span class="hint">Qui finiscono da soli i lavori <b>Consegnati</b> e <b>Pagati</b>. Anno = data del pagamento (≈ se manca: data di consegna).</span>
     </div>
     <div id="archWrap"></div>
@@ -393,6 +395,20 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
   Scegli <b>Crea nuovo archivio</b> per salvare in un nuovo file i dati che vedi ora.</div>
   <div class="df"><button type="button" class="b" onclick="this.closest('dialog').close()">Annulla</button><div class="spacer"></div>
   <button type="button" class="b" id="btnFileNew">Crea nuovo archivio</button><button type="button" class="b p" id="btnFileOpen">Apri archivio esistente</button></div>
+</dialog>
+
+<dialog id="dFatt">
+  <form method="dialog" id="formFatt">
+    <div class="dh">🧾 Fattura per più lavori</div>
+    <div class="db">
+      <div class="full" id="fattInfo"></div>
+      <label>N° fattura<input id="fNum" placeholder="es. 12/2026"></label>
+      <label>Data fattura<input type="date" id="fData"></label>
+      <label class="full" id="fSocL">Socio<select id="fSoc"></select></label>
+      <div class="full hint">Vale per tutti i lavori elencati. I campi lasciati vuoti non cambiano.</div>
+    </div>
+    <div class="df"><button type="button" class="b" onclick="this.closest('dialog').close()">Annulla</button><div class="spacer"></div><button class="b p">Applica a tutti</button></div>
+  </form>
 </dialog>
 
 <dialog id="dCli">
@@ -731,7 +747,28 @@ function addCliInline(){
 $("#btnSaveCliInline").onclick=addCliInline;
 $("#newCliName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addCliInline()}};
 
+/* ---------- Fattura unica per più lavori ---------- */
+const fattKey=j=>j.numFattura?(j.cliente||"")+"|"+j.numFattura:"";
+const fattSort=(a,b)=>{const x=fattKey(a),y=fattKey(b);return x===y?0:!x?1:!y?-1:x.localeCompare(y,"it",{numeric:true})};
+const fattHead=js=>{const j=js[0];return `🧾 <span class="fn">Fattura ${esc(j.numFattura)}</span>${j.dataFattura?` <span class="hint">del ${fmtD(j.dataFattura)}</span>`:""}${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""} <span class="hint">· ${js.length} lavor${js.length===1?"o":"i"}</span>`};
+const fattGroups=js=>{const out=[];js.forEach(j=>{const k=fattKey(j),l=out[out.length-1];if(k&&l&&l.k===k)l.js.push(j);else out.push({k,js:[j]})});return out};
+let fattIds=[];
+function openFatt(ids){const js=db.lavori.filter(j=>ids.includes(j.id)&&utOf(j)===me);if(!js.length)return;fattIds=js.map(j=>j.id);
+  const one=a=>{const s=[...new Set(a)];return s.length===1?s[0]:""};
+  $("#fattInfo").innerHTML=`<b>${js.length} lavor${js.length===1?"o":"i"} · ${eur(js.reduce((s,j)=>s+impOf(j),0))}</b><div class="hint" style="max-height:90px;overflow:auto">${js.map(j=>esc(j.descrizione)+" · "+esc(cliName(j.cliente))).join("<br>")}</div>`;
+  $("#fNum").value=one(js.map(j=>j.numFattura||""));$("#fData").value=one(js.map(j=>j.dataFattura||""));
+  const cs=[...new Set(js.map(j=>j.cliente))],so=cs.length===1?cliSoci(cs[0]):[],cur=one(js.map(j=>j.socio||""));
+  $("#fSoc").innerHTML='<option value="">— non cambiare —</option>'+so.map(s=>`<option>${esc(s)}</option>`).join("");$("#fSoc").value=so.includes(cur)?cur:"";
+  $("#fSocL").style.display=so.length?"":"none";$("#dFatt").showModal();$("#fNum").focus()}
+$("#formFatt").onsubmit=e=>{e.preventDefault();const n=$("#fNum").value.trim(),d=$("#fData").value,s=$("#fSoc").value;
+  db.lavori.filter(j=>fattIds.includes(j.id)&&utOf(j)===me).forEach(j=>{if(n)j.numFattura=n;if(d)j.dataFattura=d;if(s)j.socio=s;touch(j)});
+  save();$("#dFatt").close();render()};
 /* ---------- Archivio (lavori consegnati e pagati) ---------- */
+let archSel=new Set();
+function archRows(ys,scope){return fattGroups(ys).map(g=>{const own=g.js.filter(j=>utOf(j)===me),on=own.length&&own.every(j=>archSel.has(j.id));
+  return (g.k?`<tr class="fgr" data-ids="${g.js.map(j=>j.id).join(",")}" title="Clic per modificare la fattura di tutti questi lavori"><td class="pc">${own.length?`<input type="checkbox" class="pck"${on?" checked":""}>`:""}</td><td>${fattHead(g.js)}</td><td></td><td></td><td class="num"><b>${eur(g.js.reduce((s,j)=>s+impOf(j),0))}</b></td><td></td></tr>`:"")+
+  g.js.map(j=>`<tr class="row${archSel.has(j.id)?" sel":""}" data-id="${j.id}"><td class="pc">${utOf(j)===me?`<input type="checkbox" class="pck"${archSel.has(j.id)?" checked":""}>`:""}</td><td><b>${esc(j.descrizione)}</b>${j.socio&&!g.k?` <span class="soc">${esc(j.socio)}</span>`:""}${!scope?`<div class="owner">${avatar(utOf(j),1)} ${esc(userName(utOf(j)))}</div>`:""}</td><td>${fmtD(j.consegna)}</td>
+    <td>${j.dataPagamento?fmtD(j.dataPagamento):'<span class="hint">—</span>'}</td><td class="num">${j.omaggio?'<span class="pill p3">🎁 Omaggio</span>':eur(j.importo)}${j.numFattura&&!g.k?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td><div class="note">${esc(j.note)}</div></td></tr>`).join("")}).join("")}
 const isArch=j=>j.stato==3&&pagStato(j)>=2;
 const archYear=j=>{const d=j.dataPagamento||j.consegna||j.creato||"";return{y:d?d.slice(0,4):"Senza data",approx:!j.dataPagamento}};
 let archOpen={};
@@ -740,7 +777,7 @@ function renderArchive(){
   sel.innerHTML='<option value="">Tutti</option>'+db.utenti.map(u=>`<option value="${u.id}">${esc(u.nome)}</option>`).join("");sel.value=cur;sel.dataset.v=cur;
   const q=$("#qa").value.toLowerCase(),scope=sel.value;
   const list=db.lavori.filter(j=>isArch(j)&&(!scope||utOf(j)===scope)&&(!q||(j.descrizione+" "+cliLbl(j)+" "+(j.note||"")+" "+(j.numFattura||"")).toLowerCase().includes(q)));
-  if(!list.length){$("#archWrap").innerHTML='<div class="empty">'+(q?'Nessun lavoro archiviato corrisponde alla ricerca.':'Archivio vuoto. I lavori arrivano qui quando sono <b>Consegnati</b> e <b>Pagati</b>.')+'</div>';return}
+  if(!list.length){updArchSel();$("#archWrap").innerHTML='<div class="empty">'+(q?'Nessun lavoro archiviato corrisponde alla ricerca.':'Archivio vuoto. I lavori arrivano qui quando sono <b>Consegnati</b> e <b>Pagati</b>.')+'</div>';return}
   const tot=a=>a.reduce((s,j)=>s+impOf(j),0);
   const money=a=>{const t=tot(a);return `${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small>`};
   const byCli=new Map();list.forEach(j=>{const k=j.cliente||"";if(!byCli.has(k))byCli.set(k,[]);byCli.get(k).push(j)});
@@ -751,16 +788,24 @@ function renderArchive(){
     const yrs=[...byY.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
     const ck="c"+cid;
     return `<details class="acli" data-k="${ck}"${openAll||archOpen[ck]?" open":""}><summary><b>${esc(cliName(cid))}</b><span class="hint">${js.length} lavor${js.length===1?"o":"i"} · ${yrs.length} ann${yrs.length===1?"o":"i"}</span><span class="atot">${money(js)}</span></summary>
-    ${yrs.map(([y,ys])=>{const yk=ck+"-"+y;ys.sort((a,b)=>(archYear(b).y+(b.dataPagamento||b.consegna||"")).localeCompare(archYear(a).y+(a.dataPagamento||a.consegna||"")));
+    ${yrs.map(([y,ys])=>{const yk=ck+"-"+y;ys.sort((a,b)=>fattSort(a,b)||(archYear(b).y+(b.dataPagamento||b.consegna||"")).localeCompare(archYear(a).y+(a.dataPagamento||a.consegna||"")));
       return `<details class="ayr" data-k="${yk}"${openAll||archOpen[yk]?" open":""}><summary><b>${esc(y)}</b><span class="hint">${ys.length} lavor${ys.length===1?"o":"i"}</span><span class="atot">${money(ys)}</span></summary>
-      <table><thead><tr><th>Lavoro</th><th>Consegna</th><th>Pagato il</th><th style="text-align:right">Importo</th><th>Note</th></tr></thead><tbody>
-      ${ys.map(j=>`<tr class="row" data-id="${j.id}"><td><b>${esc(j.descrizione)}</b>${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""}${!scope?`<div class="owner">${avatar(utOf(j),1)} ${esc(userName(utOf(j)))}</div>`:""}</td><td>${fmtD(j.consegna)}</td>
-        <td>${j.dataPagamento?fmtD(j.dataPagamento):'<span class="hint">—</span>'}</td><td class="num">${j.omaggio?'<span class="pill p3">🎁 Omaggio</span>':eur(j.importo)}${j.numFattura?`<div class="hint">Fatt. ${esc(j.numFattura)}</div>`:""}</td><td><div class="note">${esc(j.note)}</div></td></tr>`).join("")}
+      <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>Consegna</th><th>Pagato il</th><th style="text-align:right">Importo</th><th>Note</th></tr></thead><tbody>
+      ${archRows(ys,scope)}
       </tbody></table></details>`}).join("")}</details>`}).join("");
   const w=$("#archWrap");
   w.querySelectorAll("details").forEach(d=>d.ontoggle=()=>{if(!openAll)archOpen[d.dataset.k]=d.open});
-  w.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>openJob(db.lavori.find(j=>j.id===tr.dataset.id)));
-}
+  w.querySelectorAll("tr.row").forEach(tr=>tr.onclick=e=>{const id=tr.dataset.id;
+    if(e.target.closest("td.pc")){if(tr.querySelector(".pck")){archSel.has(id)?archSel.delete(id):archSel.add(id);renderArchive()}return}
+    openJob(db.lavori.find(j=>j.id===id))});
+  w.querySelectorAll("tr.fgr").forEach(tr=>tr.onclick=e=>{const ids=tr.dataset.ids.split(",");
+    if(e.target.closest("td.pc")){const own=ids.filter(id=>utOf(db.lavori.find(j=>j.id===id)||{})===me),on=!own.every(id=>archSel.has(id));own.forEach(id=>on?archSel.add(id):archSel.delete(id));renderArchive();return}
+    openFatt(ids)});
+  updArchSel()}
+function updArchSel(){const ids=new Set(db.lavori.filter(j=>isArch(j)&&utOf(j)===me).map(j=>j.id));archSel.forEach(id=>{if(!ids.has(id))archSel.delete(id)});
+  const n=archSel.size;$("#archSelInfo").textContent=n?`${n} selezionat${n===1?"o":"i"}`:"Spunta i lavori di una stessa fattura";$("#archFatt").disabled=!n;$("#archNone").hidden=!n}
+$("#archFatt").onclick=()=>openFatt([...archSel]);
+$("#archNone").onclick=()=>{archSel.clear();renderArchive()};
 $("#aUser").onchange=()=>{$("#aUser").dataset.v=$("#aUser").value;renderArchive()};
 $("#qa").oninput=renderArchive;
 $("#aOpenAll").onclick=()=>{$("#archWrap").querySelectorAll("details").forEach(d=>{d.open=true;archOpen[d.dataset.k]=true})};
@@ -871,7 +916,7 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
     head()};
   const rgb=(hex,mix)=>[1,3,5].map(i=>((parseInt(hex.substr(i,2),16)/255)*(1-mix)+mix).toFixed(3)).join(" ");
   newPage(true);
-  const fz=9.5;let tot=0,inc=0,curM=null,curS=null;const sTot=new Map();
+  const fz=9.5;let tot=0,inc=0,curM=null,curS=null,curF=null;const sTot=new Map();
   for(const j of list){
     if(opt.soci){const sk=socKey(j);
       if(sk!==curS){if(curS!==null)newPage(false);else if(y<130)newPage(false);curS=sk;curM=null;
@@ -883,7 +928,12 @@ function pdfLavori(list,opt){ // opt: title, sub, cli (colonna cliente), months 
         if(y<110)newPage(false);
         const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf";
         c+=`${rgb(col,.62)} rg ${M} ${(y-6).toFixed(1)} ${W} 20 re f ${rgb(col,0)} rg ${M} ${(y-6).toFixed(1)} 4 20 re f 0 g\n`;
-        T(M+10,y,monthLbl(k),10,1);TR(M+W-6,y,eur(sub),10,1);y-=24}}
+        T(M+10,y,monthLbl(k),10,1);TR(M+W-6,y,eur(sub),10,1);y-=24;curF=null}}
+    {const fk=fattKey(j);if(fk!==curF){curF=fk;if(fk){const g=list.filter(x=>fattKey(x)===fk&&(!opt.months||payKey(x)===payKey(j))&&(!opt.soci||socKey(x)===curS));
+      if(y<100)newPage(false);
+      c+=`1 0.97 0.93 rg ${M} ${(y-5).toFixed(1)} ${W} 17 re f 0.6 0.2 0.05 rg ${M} ${(y-5).toFixed(1)} 2 17 re f 0 g\n`;
+      T(M+10,y,"Fattura "+j.numFattura+(j.dataFattura?" del "+fmtD(j.dataFattura):"")+"  -  "+g.length+" lavor"+(g.length===1?"o":"i"),9,1,"0.6 0.2 0.05");
+      TR(M+W-6,y,eur(g.reduce((s,x)=>s+(+x.importo||0),0)),9,1,"0.6 0.2 0.05");y-=20}}}
     const lines=pdfWrap(j.descrizione,fz,cw("Lavoro")-10,0);
     const cl=opt.cli?pdfWrap(cliLbl(j),fz,cw("Cliente")-10,0):[];
     let nl=pdfWrap(String(j.note||"").trim(),8.5,cw("Note")-10,0).filter((l,i,a)=>l||i<a.length-1);if(nl.length>8){nl=nl.slice(0,8);nl[7]+="..."}
@@ -922,10 +972,10 @@ const socKey=j=>j.socio?cliName(j.cliente)+" · "+j.socio:"";
 const socSort=(a,b)=>{const x=socKey(a),y=socKey(b);return x===y?0:!x?1:!y?-1:x.localeCompare(y)}; // solo i miei, Completati o Consegnati
 const paySort=(a,b)=>(payKey(a)||"9999").localeCompare(payKey(b)||"9999")||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||"");
 let paySel=new Set(),payVis=[];
-const paySelected=()=>payAll().filter(j=>paySel.has(j.id)).sort((a,b)=>socSort(a,b)||paySort(a,b));
+const paySelected=()=>payAll().filter(j=>paySel.has(j.id)).sort((a,b)=>socSort(a,b)||(payKey(a)||"9999").localeCompare(payKey(b)||"9999")||fattSort(a,b)||paySort(a,b));
 function updPayInfo(){const s=paySelected(),t=s.reduce((a,j)=>a+(+j.importo||0),0);
   $("#paySelInfo").textContent=s.length?`${s.length} selezionat${s.length===1?"o":"i"} · ${eur(t)}`:"Spunta i lavori da esportare";
-  $("#payPdf").disabled=$("#payCsv").disabled=!s.length}
+  $("#payPdf").disabled=$("#payCsv").disabled=$("#payFatt").disabled=!s.length}
 function renderPay(){
   const all=payAll(),ids=new Set(all.map(j=>j.id));paySel.forEach(id=>{if(!ids.has(id))paySel.delete(id)});
   const yS=$("#payY"),yv=yS.value,yrs=[...new Set(all.map(j=>payKey(j).slice(0,4)).filter(Boolean))].sort().reverse();
@@ -943,14 +993,14 @@ function renderPay(){
   const cm=today().slice(0,7),rk=k=>!k?[3,""]:k===cm?[0,""]:k>cm?[1,k]:[2,String(999999-+k.replace("-",""))];
   const ks=[...by.keys()].sort((a,b)=>{const x=rk(a),y=rk(b);return x[0]-y[0]||x[1].localeCompare(y[1])});
   const dt=j=>j.dataPagamento?fmtD(j.dataPagamento):scadOf(j)?`<span class="hint">scad.</span> ${fmtD(scadOf(j))}`:'<span class="hint">—</span>';
-  $("#payWrap").innerHTML=ks.map(k=>{const js=by.get(k).sort((a,b)=>socSort(a,b)||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||""));
+  $("#payWrap").innerHTML=ks.map(k=>{const js=by.get(k).sort((a,b)=>socSort(a,b)||fattSort(a,b)||(a.dataPagamento||scadOf(a)||"").localeCompare(b.dataPagamento||scadOf(b)||""));
     const col=k?MCOL[+k.slice(5,7)-1]:"#b0b6bf",t=js.reduce((s,j)=>s+(+j.importo||0),0),n=js.filter(j=>paySel.has(j.id)).length;
     return `<div class="pgrp" style="--mc:${col};--mb:${col}24"><div class="pgh" data-g="${k}"><input type="checkbox" class="pck" data-g="${k}"${n&&n===js.length?" checked":""}${n&&n<js.length?" data-ind=1":""}>
       <b>${esc(monthLbl(k))}</b><span class="cnt">${js.length} lavor${js.length===1?"o":"i"}</span>${k&&k<cm?'<span class="late">⚠ scaduto</span>':""}<label class="pdone" title="Segna come pagati tutti i lavori di questo mese"><input type="checkbox" class="pdk" data-g="${k}"><span class="t">Pagato</span></label><span class="atot">${eur(t)}<small>netto ≈ ${eur(t*(1-TAX/100))}</small></span></div>
       <table><thead><tr><th class="pc"></th><th>Lavoro</th><th>N° preventivo</th><th>Consegna</th><th>Pagamento</th><th>Stato</th><th style="text-align:right">Importo</th><th>Pagato</th></tr></thead><tbody>
-      ${js.map(j=>{const ps=pagStato(j),on=paySel.has(j.id);return `<tr class="row${on?" sel":""}" data-id="${j.id}"><td class="pc"><input type="checkbox" class="pck" data-id="${j.id}"${on?" checked":""}></td>
-        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente||""))}${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""}</div>${j.numPreventivo?`<div class="hint pvm">Prev. ${esc(j.numPreventivo)}</div>`:""}${j.consegna?`<div class="hint pvm">Consegna ${fmtD(j.consegna)}</div>`:""}</td><td>${esc(j.numPreventivo||"")}</td><td>${j.consegna?fmtD(j.consegna):'<span class="hint">—</span>'}</td><td>${dt(j)}</td>
-        <td>${ps>=0?`<span class="pill p${ps}">${PAG[ps]}</span>`:""}</td><td class="num">${eur(j.importo)}</td><td class="pd"><label class="pdone" title="Segna come pagato"><input type="checkbox" class="pdk" data-id="${j.id}"></label></td></tr>`}).join("")}
+      ${fattGroups(js).map(g=>(g.k?`<tr class="fgr" data-ids="${g.js.map(j=>j.id).join(",")}" title="Clic per modificare la fattura di tutti questi lavori"><td class="pc"><input type="checkbox" class="pck"${g.js.every(j=>paySel.has(j.id))?" checked":""}></td><td>${fattHead(g.js)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${eur(g.js.reduce((s,j)=>s+(+j.importo||0),0))}</b></td><td class="pd"><label class="pdone" title="Segna pagata tutta la fattura"><input type="checkbox" class="pdk" data-ids="${g.js.map(j=>j.id).join(",")}"></label></td></tr>`:"")+g.js.map(j=>{const ps=pagStato(j),on=paySel.has(j.id);return `<tr class="row${on?" sel":""}" data-id="${j.id}"><td class="pc"><input type="checkbox" class="pck" data-id="${j.id}"${on?" checked":""}></td>
+        <td><b>${esc(j.descrizione)}</b><div class="hint">${esc(cliName(j.cliente||""))}${j.socio?` <span class="soc">${esc(j.socio)}</span>`:""}${j.numFattura&&!g.k?` <span class="hint">· Fatt. ${esc(j.numFattura)}</span>`:""}</div>${j.numPreventivo?`<div class="hint pvm">Prev. ${esc(j.numPreventivo)}</div>`:""}${j.consegna?`<div class="hint pvm">Consegna ${fmtD(j.consegna)}</div>`:""}</td><td>${esc(j.numPreventivo||"")}</td><td>${j.consegna?fmtD(j.consegna):'<span class="hint">—</span>'}</td><td>${dt(j)}</td>
+        <td>${ps>=0?`<span class="pill p${ps}">${PAG[ps]}</span>`:""}</td><td class="num">${eur(j.importo)}</td><td class="pd"><label class="pdone" title="Segna come pagato"><input type="checkbox" class="pdk" data-id="${j.id}"></label></td></tr>`}).join("")).join("")}
       </tbody></table></div>`}).join("");
   const w=$("#payWrap");w.querySelectorAll("input[data-ind]").forEach(i=>i.indeterminate=true);
 }
@@ -963,7 +1013,10 @@ function markPaid(js){
   save();render()}
 $("#payWrap").addEventListener("click",e=>{
   const pd=e.target.closest(".pdone");if(pd){e.preventDefault();e.stopPropagation();const i=pd.querySelector("input");
-    markPaid(i.dataset.id?payVis.filter(j=>j.id===i.dataset.id):payVis.filter(j=>payKey(j)===i.dataset.g));return}
+    markPaid(i.dataset.id?payVis.filter(j=>j.id===i.dataset.id):i.dataset.ids?payVis.filter(j=>i.dataset.ids.split(",").includes(j.id)):payVis.filter(j=>payKey(j)===i.dataset.g));return}
+  const fr=e.target.closest("tr.fgr");if(fr){const ids=fr.dataset.ids.split(",");
+    if(e.target.closest("td.pc")){const on=!ids.every(id=>paySel.has(id));ids.forEach(id=>on?paySel.add(id):paySel.delete(id));renderPay();return}
+    openFatt(ids);return}
   const g=e.target.closest(".pgh"),pc=e.target.closest("td.pc"),tr=e.target.closest("tr.row");
   if(g){const js=payVis.filter(j=>payKey(j)===g.dataset.g),on=!js.every(j=>paySel.has(j.id));js.forEach(j=>on?paySel.add(j.id):paySel.delete(j.id));renderPay();return}
   if(pc&&tr){paySel.has(tr.dataset.id)?paySel.delete(tr.dataset.id):paySel.add(tr.dataset.id);renderPay();return}
@@ -971,6 +1024,7 @@ $("#payWrap").addEventListener("click",e=>{
 $("#qp").addEventListener("input",renderPay);$("#paySoc").addEventListener("input",renderPay);$("#payY").addEventListener("input",renderPay);
 $("#payAll").onclick=()=>{payVis.forEach(j=>paySel.add(j.id));renderPay()};
 $("#payNone").onclick=()=>{paySel.clear();renderPay()};
+$("#payFatt").onclick=()=>openFatt([...paySel]);
 function payExportInfo(list){const cs=[...new Set(list.map(j=>j.cliente))],ms=[...new Set(list.map(payKey))].sort((a,b)=>!a?1:!b?-1:a.localeCompare(b));
   const lb=ms.map(k=>k?monthLbl(k).toLowerCase():"senza data");
   const sub="Pagamenti "+(ms.length===1?(ms[0]?"di "+lb[0]:"senza data"):ms.length<=3?"di "+lb.join(", "):"da "+lb[0]+" a "+lb.filter(x=>x!=="senza data").pop());
@@ -981,8 +1035,8 @@ $("#payPdf").onclick=async()=>{const list=paySelected();if(!list.length)return;c
 $("#payCsv").onclick=async()=>{const list=paySelected();if(!list.length)return;const nm=payExportInfo(list).name+".csv";
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const num=v=>v===""||v==null?"":String(v).replace(".",",");
-  const rows=[["Mese pagamento","Lavoro","Cliente","Socio","N° preventivo","Data consegna","Scadenza pagamento","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
-    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.socio||""),q(j.numPreventivo||""),j.consegna?fmtD(j.consegna):"",scadOf(j)?fmtD(scadOf(j)):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
+  const rows=[["Mese pagamento","Lavoro","Cliente","Socio","N° preventivo","N° fattura","Data fattura","Data consegna","Scadenza pagamento","Data pagamento","Importo (€)","Incassato (€)"].join(";"),
+    ...list.map(j=>[q(monthLbl(payKey(j))),q(j.descrizione),q(cliName(j.cliente)),q(j.socio||""),q(j.numPreventivo||""),q(j.numFattura||""),j.dataFattura?fmtD(j.dataFattura):"",j.consegna?fmtD(j.consegna):"",scadOf(j)?fmtD(scadOf(j)):"",j.dataPagamento?fmtD(j.dataPagamento):"",num(j.importo),num(j.incassato)].join(";"))];
   const str="﻿"+rows.join("\r\n")+"\r\n";
   try{if(window.desktop&&desktop.pick){const p=await desktop.pick("csv",nm);if(!p)return;await desktop.write(p,str);if(desktop.open&&confirm("File salvato in:\n"+p+"\n\nAprirlo in Excel adesso?"))desktop.open(p);return}
     const blob=new Blob([str],{type:"text/csv;charset=utf-8"});const file=new File([blob],nm,{type:"text/csv"});

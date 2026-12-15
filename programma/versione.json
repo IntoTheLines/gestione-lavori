@@ -1,4 +1,4 @@
 {
-  "versione": "1.9.0",
-  "note": "Pagamenti: spunta \"Pagato\" sul mese o sul singolo lavoro e il lavoro va in Archivio. Soci del cliente (es. F2 fotografia: Marco e Luca): si scelgono nella scheda lavoro e il PDF dei pagamenti è diviso per socio."
+  "versione": "1.10.0",
+  "note": "Fattura per più lavori: spunta i lavori in Pagamenti o in Archivio e premi \"🧾 Fattura\" per dare a tutti lo stesso N° fattura, data e socio. I lavori della stessa fattura sono raggruppati, anche nel PDF."
 }
